@@ -1,4 +1,5 @@
 from flask import Blueprint, request, jsonify, session, Response
+from model.scoped import scoped
 from model.purchase_order_model import PurchaseOrderModel
 
 from controller._guards import require_login, is_employee, deny
@@ -8,7 +9,7 @@ import logging
 import uuid
 
 purchase_order_bp = Blueprint('purchase_orders', __name__)
-model = PurchaseOrderModel()
+model = scoped(PurchaseOrderModel)
 logger = logging.getLogger(__name__)
 
 

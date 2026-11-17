@@ -114,7 +114,7 @@ class PaymentMethodModel(Connection):
         clean['nombre'] = require_text(errors, 'nombre', data.get('nombre'), 'El nombre', min_len=3, max_len=100, allow_serial=True)
         clean['datos_pago'] = require_text(errors, 'datos_pago', data.get('datos_pago'), 'Los datos de pago', min_len=3, max_len=80, allow_serial=True)
         clean['permite_credito'] = 1 if data.get('permite_credito') in (1, '1', True, 'true', 'on') else 0
-        raw_moneda = (data.get('moneda') or 'usd').strip().lower()
+        raw_moneda = str(data.get('moneda') or 'usd').strip().lower()
         if raw_moneda in ('ves', 'bolivares', 'bolivar'):
             raw_moneda = 'bs'
         clean['moneda'] = raw_moneda

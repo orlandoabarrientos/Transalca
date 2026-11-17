@@ -71,8 +71,9 @@ class TestSucursalController:
         assert json_data["status"] == "success"
         assert json_data["id"] == 1
 
+    @patch("model.sucursal_model.SucursalModel._get_by_id", return_value={"id": 1})
     @patch("model.sucursal_model.SucursalModel._soft_delete")
-    def test_delete_sucursal_success(self, mock_soft_delete, auth_client):
+    def test_delete_sucursal_success(self, mock_soft_delete, mock_get, auth_client):
         mock_soft_delete.return_value = 1
         response = auth_client.delete('/api/sucursales/1')
         json_data = response.get_json()
@@ -80,3 +81,13 @@ class TestSucursalController:
         assert response.status_code == 200
         assert json_data["status"] == "success"
         mock_soft_delete.assert_called_once()
+
+
+class TestSucursalInexistente:
+
+    @pytest.mark.parametrize("method, path", [("DELETE", "/api/sucursales/999"), ("PUT", "/api/sucursales/999/toggle")])
+    @patch("model.sucursal_model.SucursalModel._toggle_estado")
+    @patch("model.sucursal_model.SucursalModel._get_by_id", return_value=None)
+    def test_sucursal_inexistente_devuelve_404(self, mock_get, mock_toggle, auth_client, method, path):
+        assert auth_client.open(path, method=method).status_code == 404
+        mock_toggle.assert_not_called()

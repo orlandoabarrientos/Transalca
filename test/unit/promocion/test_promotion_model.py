@@ -158,7 +158,7 @@ class TestPromotionModelDatabaseOperations:
     @patch.object(PromotionModel, "insert")
     @patch.object(PromotionModel, "fetch_one")
     def test_assign_card_to_client_new_card(self, mock_fetch_one, mock_insert, model):
-        mock_fetch_one.side_effect = [{"id_cliente": 1}, None]
+        mock_fetch_one.side_effect = [{"id_promocion": 1}, {"id_cliente": 1}, None]
         mock_insert.return_value = 50
 
         card_id = model.ejecutar("assign_card_to_client", "V-12345678", 1)
@@ -167,9 +167,16 @@ class TestPromotionModelDatabaseOperations:
 
     @patch.object(PromotionModel, "fetch_one")
     def test_assign_card_to_client_existing_card(self, mock_fetch_one, model):
-        mock_fetch_one.side_effect = [{"id_cliente": 1}, {"id": 25}]
+        mock_fetch_one.side_effect = [{"id_promocion": 1}, {"id_cliente": 1}, {"id": 25}]
         card_id = model.ejecutar("assign_card_to_client", "V-12345678", 1)
         assert card_id == 25
+
+    @pytest.mark.parametrize("promocion_id", [99999999, "abc", None])
+    @patch.object(PromotionModel, "insert")
+    @patch.object(PromotionModel, "fetch_one", return_value=None)
+    def test_assign_card_to_unknown_promotion_returns_none(self, mock_fetch_one, mock_insert, model, promocion_id):
+        assert model.ejecutar("assign_card_to_client", "V-12345678", promocion_id) is None
+        mock_insert.assert_not_called()
 
     @patch.object(PromotionModel, "_get_client_info")
     @patch.object(PromotionModel, "fetch_all")

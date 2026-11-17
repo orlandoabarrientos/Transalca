@@ -48,7 +48,8 @@ class TestTicketModelValidationAndCreation:
             "descripcion": "Detalles adicionales",
             "prioridad": prioridad_valida
         }
-        with patch.object(TicketModel, "insert", return_value=1) as mock_insert:
+        with patch.object(TicketModel, "_ensure_client"), \
+             patch.object(TicketModel, "insert", return_value=1) as mock_insert:
             tid = model.ejecutar("create", data)
             assert tid == 1
             assert model.prioridad == prioridad_valida
@@ -67,11 +68,29 @@ class TestTicketModelValidationAndCreation:
             "referencia_tipo": ref_tipo,
             ref_field: ref_val
         }
-        with patch.object(TicketModel, "fetch_one", return_value=mock_ret), \
+        with patch.object(TicketModel, "_ensure_client"), \
+             patch.object(TicketModel, "fetch_one", return_value=mock_ret), \
              patch.object(TicketModel, "insert", return_value=10) as mock_insert:
             tid = model.ejecutar("create", data)
             assert tid == 10
             mock_insert.assert_called_once()
+
+    def test_create_rejects_vehicle_of_another_client(self, model):
+        data = {"cliente_cedula": "V-12345678", "asunto": "Falla", "vehiculo_placa": "ZZZ999"}
+        with patch.object(TicketModel, "_ensure_client"), \
+             patch.object(TicketModel, "fetch_one", return_value=None), \
+             patch.object(TicketModel, "insert") as mock_insert:
+            with pytest.raises(ValueError):
+                model.ejecutar("create", data)
+            mock_insert.assert_not_called()
+
+    def test_create_requires_an_existing_client(self, model):
+        data = {"cliente_cedula": "V-00000001", "asunto": "Consulta"}
+        with patch("model.order_model.OrderModel.ejecutar", return_value=False), \
+             patch.object(TicketModel, "insert") as mock_insert:
+            with pytest.raises(ValueError):
+                model.ejecutar("create", data)
+            mock_insert.assert_not_called()
 
 
 class TestTicketModelDatabaseOperations:

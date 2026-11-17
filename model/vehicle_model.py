@@ -183,25 +183,25 @@ class VehicleModel(Connection):
                     "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 1)",
                     (self._marca, self._modelo,
                      clean.get('anio') or None, placa,
-                     (data.get('color') or '').strip(),
-                     (data.get('tipo_vehiculo') or '').strip(),
+                     str(data.get('color') or '').strip(),
+                     str(data.get('tipo_vehiculo') or '').strip(),
                      data.get('tipo_combustible', 'gasolina'),
                      int(data.get('kilometraje_actual', 0)),
                      (data.get('aceite_info') or data.get('aceite_usado') or '').strip(),
-                     (data.get('filtros_info') or '').strip(),
-                     (data.get('refrigerante_info') or '').strip(),
-                     (data.get('observaciones') or '').strip(),
+                     str(data.get('filtros_info') or '').strip(),
+                     str(data.get('refrigerante_info') or '').strip(),
+                     str(data.get('observaciones') or '').strip(),
                      data.get('titulo_vehiculo') or None))
             elif existing_vehicle['estado'] == 0:
                 cursor.execute(
                     "UPDATE vehiculos SET marca_vehiculo=%s, modelo_vehiculo=%s, anio_vehiculo=%s, color_vehiculo=%s, "
                     "tipo_vehiculo=%s, tipo_combustible=%s, kilometraje_actual=%s, aceite_info=%s, "
                     "filtros_info=%s, refrigerante_info=%s, observaciones_vehiculo=%s, estado=1 WHERE placa_vehiculo=%s",
-                    (self._marca, self._modelo, clean.get('anio') or None, (data.get('color') or '').strip(),
-                     (data.get('tipo_vehiculo') or '').strip(), data.get('tipo_combustible', 'gasolina'),
+                    (self._marca, self._modelo, clean.get('anio') or None, str(data.get('color') or '').strip(),
+                     str(data.get('tipo_vehiculo') or '').strip(), data.get('tipo_combustible', 'gasolina'),
                      int(data.get('kilometraje_actual', 0)), (data.get('aceite_info') or data.get('aceite_usado') or '').strip(),
-                     (data.get('filtros_info') or '').strip(), (data.get('refrigerante_info') or '').strip(),
-                     (data.get('observaciones') or '').strip(), placa))
+                     str(data.get('filtros_info') or '').strip(), str(data.get('refrigerante_info') or '').strip(),
+                     str(data.get('observaciones') or '').strip(), placa))
 
             if cliente_cedula:
                 cursor.execute(
@@ -249,14 +249,14 @@ class VehicleModel(Connection):
             (self._marca, self._modelo,
              clean.get('anio') or None,
              self._placa,
-             (data.get('color') or '').strip(),
-             (data.get('tipo_vehiculo') or '').strip(),
+             str(data.get('color') or '').strip(),
+             str(data.get('tipo_vehiculo') or '').strip(),
              data.get('tipo_combustible', 'gasolina'),
              int(data.get('kilometraje_actual', 0)),
              (data.get('aceite_info') or data.get('aceite_usado') or '').strip(),
-             (data.get('filtros_info') or '').strip(),
-             (data.get('refrigerante_info') or '').strip(),
-             (data.get('observaciones') or '').strip(), old_placa))
+             str(data.get('filtros_info') or '').strip(),
+             str(data.get('refrigerante_info') or '').strip(),
+             str(data.get('observaciones') or '').strip(), old_placa))
 
     def _update_kilometraje(self, vid, km):
         km = int(km)
@@ -344,12 +344,12 @@ class VehicleModel(Connection):
         item = {
             'id': next_id,
             'marca_caucho': (data.get('marca_caucho') or data.get('marca') or '').strip(),
-            'medida': (data.get('medida') or '').strip(),
+            'medida': str(data.get('medida') or '').strip(),
             'fecha_instalacion': data.get('fecha_instalacion') or None,
             'km_instalacion': int(data.get('km_instalacion') or 0),
             'vida_util_estimada_km': int(data.get('vida_util_estimada_km') or 0),
             'proximo_aviso_km': int(data.get('proximo_aviso_km') or 0),
-            'observaciones': (data.get('observaciones') or '').strip()
+            'observaciones': str(data.get('observaciones') or '').strip()
         }
         items.append(item)
         self._save_cauchos(vid, items)

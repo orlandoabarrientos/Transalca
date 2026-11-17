@@ -147,7 +147,6 @@ let allServices = [];
                 const safeCode = escapeHtml(p.codigo || '');
                 const safeCategory = escapeHtml(p.categoria_nombre || p.categoria || 'Producto');
                 const safeBranch = escapeHtml(p.sucursal_nombre || '');
-                const cartCode = encodeURIComponent(String(p.codigo || ''));
                 const img = buildProductImageHtml(p, p.nombre || 'Producto');
                 grid.innerHTML += `<div class="col-6 col-md-4 col-lg-3 fade-in-up">
                     <article class="product-card catalog-product-card">
@@ -163,11 +162,13 @@ let allServices = [];
                             <div class="product-name">${safeName}</div>
                             <div class="product-price-row">
                                 <span class="product-price" data-usd-price="${p.precio}">${formatUsdBs(p.precio)}</span>
-                                <span class="product-stock"><i class="bi bi-check2-circle"></i>Disponible</span>
+                                ${productHasStock(p)
+                                    ? '<span class="product-stock"><i class="bi bi-check2-circle"></i>Disponible</span>'
+                                    : '<span class="product-stock product-stock-out"><i class="bi bi-x-circle"></i>Agotado</span>'}
                             </div>
                             ${safeBranch ? `<div class="product-branch"><i class="bi bi-geo-alt"></i>${safeBranch}</div>` : ''}
                         </div>
-                        <button class="btn-add-cart" onclick="addToCart(decodeURIComponent('${cartCode}'))"><i class="bi bi-cart-plus me-1"></i>Agregar al carrito</button>
+                        ${buildAddToCartButton(p, 'Agregar al carrito')}
                     </article>
                 </div>`;
             });

@@ -67,6 +67,10 @@ class ProfileModel(Connection):
 
     def _change_password(self, user_id, old_password, new_password, confirm_password=None):
         errors = {}
+        old_password = old_password if isinstance(old_password, str) else ''
+        new_password = new_password if isinstance(new_password, str) else ''
+        if confirm_password is not None and not isinstance(confirm_password, str):
+            confirm_password = ''
         if not old_password:
             errors[CURRENT_CREDENTIAL_FIELD] = 'Ingrese su contrasena actual'
         if not new_password or not re.match(CREDENTIAL_PATTERN, new_password or ''):

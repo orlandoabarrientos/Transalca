@@ -60,7 +60,7 @@ class ModuloModel(Connection):
     def _validate(self, data, current_id=None):
         errors = {}
         clean = {}
-        nombre = (data.get('nombre') or '').strip().lower()
+        nombre = str(data.get('nombre') or '').strip().lower()
         if not nombre:
             errors['nombre'] = 'La clave del modulo es obligatoria.'
         elif not SLUG_RE.match(nombre):
@@ -68,7 +68,7 @@ class ModuloModel(Connection):
         clean['nombre'] = nombre
         clean['titulo'] = require_text(errors, 'titulo', data.get('titulo'), 'El nombre del modulo', min_len=2, max_len=150, allow_serial=True)
         clean['descripcion'] = optional_text(errors, 'descripcion', data.get('descripcion'), 'La descripcion', max_len=255, allow_serial=True)
-        ruta = (data.get('ruta') or '').strip()
+        ruta = str(data.get('ruta') or '').strip()
         if not ruta:
             errors['ruta'] = 'La ruta es obligatoria.'
         elif len(ruta) > 150:
@@ -78,7 +78,7 @@ class ModuloModel(Connection):
         elif not RUTA_RE.match(ruta):
             errors['ruta'] = 'La ruta debe iniciar con / y ser una ruta interna valida.'
         clean['ruta'] = ruta
-        clean['icono'] = (data.get('icono') or '').strip() or 'bi bi-app'
+        clean['icono'] = str(data.get('icono') or '').strip() or 'bi bi-app'
         if len(clean['icono']) > 60 or '<' in clean['icono'] or '>' in clean['icono']:
             errors['icono'] = 'El icono no es valido.'
         clean['grupo'] = require_text(errors, 'grupo', data.get('grupo'), 'El grupo', min_len=2, max_len=60, allow_serial=True)

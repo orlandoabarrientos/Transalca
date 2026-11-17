@@ -1,5 +1,9 @@
+import re
 from model.connection import Connection
 from config.validation import ValidationError, optional_text, require_text
+
+
+PERMISSION_MODULE_RE = re.compile(r'^[a-z0-9_]{1,100}$')
 
 
 class RoleModel(Connection):
@@ -86,13 +90,38 @@ class RoleModel(Connection):
             "INSERT INTO permisos (rol_id, modulo, crear, leer, actualizar, eliminar) VALUES (%s, %s, %s, %s, %s, %s)",
             (role_id, modulo, crear, leer, actualizar, eliminar))
 
+    @staticmethod
+    def _flag(value):
+        if isinstance(value, str):
+            return 1 if value.strip().lower() in ('1', 'true', 'on', 'si') else 0
+        return 1 if value in (1, True) else 0
+
+    def _normalize_permissions(self, permissions):
+        if permissions is None:
+            return []
+        if not isinstance(permissions, list):
+            raise ValidationError({'permisos': 'El formato de los permisos no es valido.'})
+        normalized = {}
+        for perm in permissions:
+            modulo = perm.get('modulo') if isinstance(perm, dict) else None
+            if not isinstance(modulo, str) or not PERMISSION_MODULE_RE.fullmatch(modulo.strip()):
+                raise ValidationError({'permisos': 'Hay un permiso con un modulo no valido.'})
+            normalized[modulo.strip()] = {
+                'modulo': modulo.strip(),
+                'crear': self._flag(perm.get('crear')),
+                'leer': self._flag(perm.get('leer')),
+                'actualizar': self._flag(perm.get('actualizar')),
+                'eliminar': self._flag(perm.get('eliminar')),
+            }
+        return list(normalized.values())
+
     def _save_all_permissions(self, role_id, permissions):
+        permissions = self._normalize_permissions(permissions)
         self.delete("mantenimiento", "DELETE FROM permisos WHERE rol_id = %s", (role_id,))
         for perm in permissions:
             self.insert("mantenimiento",
                 "INSERT INTO permisos (rol_id, modulo, crear, leer, actualizar, eliminar) VALUES (%s, %s, %s, %s, %s, %s)",
-                (role_id, perm['modulo'], perm.get('crear', 0), perm.get('leer', 0),
-                 perm.get('actualizar', 0), perm.get('eliminar', 0)))
+                (role_id, perm['modulo'], perm['crear'], perm['leer'], perm['actualizar'], perm['eliminar']))
 
     def _get_modules(self):
         rows = self.fetch_all("mantenimiento",
@@ -111,6 +140,7 @@ class RoleModel(Connection):
             "get_permissions": self._get_permissions,
             "set_permission": self._set_permission,
             "save_all_permissions": self._save_all_permissions,
+            "normalize_permissions": self._normalize_permissions,
             "get_modules": self._get_modules,
         }
         if accion not in acciones:

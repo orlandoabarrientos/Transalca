@@ -129,20 +129,17 @@ class TestBusquedaUsuarios:
 
 class TestDatosSensibles:
 
-    @pytest.mark.xfail(strict=True, reason="BUG-USR-01: GET /api/users/ usa SELECT u.* y devuelve password_hash")
     def test_listado_no_expone_hash_de_clave(self, admin):
         usuarios = admin.get("/api/users/").get_json()["data"]
         assert usuarios
         for usuario in usuarios:
             assert not CAMPOS_SENSIBLES & set(usuario)
 
-    @pytest.mark.xfail(strict=True, reason="BUG-USR-01: GET /api/users/<id> usa SELECT * y devuelve password_hash")
     def test_detalle_no_expone_hash_de_clave(self, admin):
         user_id = admin.post("/api/users/", json=_nuevo_empleado()).get_json()["id"]
         usuario = admin.get(f"/api/users/{user_id}").get_json()["data"]
         assert not CAMPOS_SENSIBLES & set(usuario)
 
-    @pytest.mark.xfail(strict=True, reason="BUG-USR-01: GET /api/users/search usa SELECT * y devuelve password_hash")
     def test_busqueda_no_expone_hash_de_clave(self, admin):
         resultados = admin.get("/api/users/search", query_string={"q": "Prueba"}).get_json()["data"]
         assert resultados
@@ -152,18 +149,15 @@ class TestDatosSensibles:
 
 class TestControlDeAcceso:
 
-    @pytest.mark.xfail(strict=True, reason="BUG-AUTHZ-01: /api/users solo exige sesion; un cliente puede listar usuarios")
     def test_cliente_no_puede_listar_usuarios(self, cliente_a):
         assert cliente_a.get("/api/users/").status_code == 403
 
-    @pytest.mark.xfail(strict=True, reason="BUG-AUTHZ-01: /api/users solo exige sesion; un cliente puede crear empleados")
     def test_cliente_no_puede_crear_usuarios(self, cliente_a, db):
         data = _nuevo_empleado(nombre="Intruso", apellido="Cliente")
         response = cliente_a.post("/api/users/", json=data)
         assert response.status_code == 403
         assert _usuario(db, data["email"]) is None
 
-    @pytest.mark.xfail(strict=True, reason="BUG-AUTHZ-01: un empleado sin rol ni permisos puede crear usuarios")
     def test_empleado_sin_permisos_no_puede_crear_usuarios(self, empleado_sin_rol):
         response = empleado_sin_rol.post("/api/users/", json=_nuevo_empleado(apellido=unique_letters()))
         assert response.status_code == 403

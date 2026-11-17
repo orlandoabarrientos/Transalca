@@ -14,7 +14,8 @@ def client():
 
 def _sesion(client, tipo):
     with client.session_transaction() as s:
-        s.update(user_id=1, user_tipo=tipo, user_cedula="V-1", roles=[], permisos={})
+        permisos = {} if tipo == "cliente" else {"tasas_avanzadas": {"crear": 1, "leer": 1, "actualizar": 1, "eliminar": 1}}
+        s.update(user_id=1, user_tipo=tipo, user_cedula="V-1", roles=[], permisos=permisos)
     return client
 
 
@@ -46,13 +47,11 @@ class TestCalcularPrecio:
         assert client.post("/api/pricing/calculate", json={"precio_usd": 5}).status_code == 404
 
     @pytest.mark.parametrize("precio", ["abc", "", [], {"usd": 1}])
-    @pytest.mark.xfail(strict=True, reason="BUG-PRC-01: /api/pricing/calculate no valida precio_usd; un valor no numerico responde 500")
     def test_precio_no_numerico_devuelve_400(self, client, tasa_activa, precio):
         _sesion(client, "cliente")
         assert client.post("/api/pricing/calculate", json={"precio_usd": precio}).status_code == 400
 
     @pytest.mark.parametrize("precio", [-10, 0])
-    @pytest.mark.xfail(strict=True, reason="BUG-PRC-02: /api/pricing/calculate acepta precios negativos o cero")
     def test_precio_negativo_o_cero_devuelve_400(self, client, tasa_activa, precio):
         _sesion(client, "cliente")
         assert client.post("/api/pricing/calculate", json={"precio_usd": precio}).status_code == 400
@@ -78,13 +77,11 @@ class TestTasaManual:
         _sesion(client, "empleado")
         assert client.post("/api/pricing/rates/manual", json=payload).status_code == 400
 
-    @pytest.mark.xfail(strict=True, reason="BUG-PRC-03: /api/pricing/rates/manual no valida 'monto'; un texto provoca 500")
     def test_monto_no_numerico_devuelve_400(self, client, mocker):
         mocker.patch.object(PricingModel, "ejecutar")
         _sesion(client, "empleado")
         assert client.post("/api/pricing/rates/manual", json={"monto": "abc"}).status_code == 400
 
-    @pytest.mark.xfail(strict=True, reason="BUG-PRC-03: /api/pricing/rates/manual guarda tasas negativas")
     def test_monto_negativo_no_se_guarda(self, client, mocker):
         guardar = mocker.patch.object(PricingModel, "ejecutar")
         _sesion(client, "empleado")
@@ -120,7 +117,6 @@ class TestTasasPublicas:
         assert response.status_code == 200
         assert "timeout" not in response.get_data(as_text=True)
 
-    @pytest.mark.xfail(strict=True, reason="BUG-NET-01: rates_controller consulta el BCV con verify=False (sin verificar el certificado TLS)")
     def test_consulta_al_bcv_verifica_tls(self, client, mocker):
         bcv = mocker.patch("model.bcv_rate_model.get_bcv_rates", return_value={"usd": 1, "eur": 1})
         mocker.patch("model.binance_rate_model.get_usdt_rate_ves", return_value=1)

@@ -1,12 +1,15 @@
 from flask import Blueprint, request, jsonify, session
+from model.scoped import scoped
 from model.order_model import OrderModel
 
 import os
+import time
 from werkzeug.utils import secure_filename
 from config.validation import SELECT_TAMPER_MESSAGE, ValidationError
+from config.uploads import content_kind
 
 order_bp = Blueprint('orders', __name__)
-model = OrderModel()
+model = scoped(OrderModel)
 
 UPLOAD_FOLDER = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'public', 'assets', 'comprobantes')
 ALLOWED_IMAGE_EXTENSIONS = {'png', 'jpg', 'jpeg', 'webp', 'pdf'}
@@ -92,6 +95,7 @@ def clear_cart():
 
 @order_bp.route('/checkout', methods=['POST'])
 def checkout():
+    saved_path = None
     try:
         if 'user_cedula' not in session:
             return jsonify({"status": "error", "message": "Debe iniciar sesion para comprar"}), 401
@@ -108,20 +112,31 @@ def checkout():
                     return jsonify({"status": "error", "message": "El comprobante debe ser una imagen o pdf valido"}), 400
                 if ext != 'pdf' and file.mimetype not in {'image/png', 'image/jpeg', 'image/webp'}:
                     return jsonify({"status": "error", "message": "El comprobante debe ser una imagen valida"}), 400
-                filename = f"comp_{session['user_cedula']}_{secure_filename(file.filename)}"
+                kind = content_kind(file)
+                if (ext == 'pdf' and kind != 'pdf') or (ext != 'pdf' and kind not in ('png', 'jpeg', 'webp')):
+                    return jsonify({"status": "error", "message": "El contenido del comprobante no corresponde a una imagen o pdf valido"}), 400
+                filename = f"comp_{secure_filename(session['user_cedula'])}_{int(time.time() * 1000)}_{secure_filename(file.filename)}"
                 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
-                file.save(os.path.join(UPLOAD_FOLDER, filename))
+                saved_path = os.path.join(UPLOAD_FOLDER, filename)
+                file.save(saved_path)
                 comprobante_url = filename
         order_id = model.ejecutar("create_sale_order", session['user_cedula'], metodo_pago, comprobante_url, sucursal_id)
         if order_id:
-
-
+            saved_path = None
             return jsonify({"status": "success", "message": "Orden registrada correctamente", "id": order_id})
         return jsonify({"status": "error", "message": "Carrito vacio o error al crear orden"}), 400
+    except ValidationError as e:
+        return jsonify({"status": "error", "message": e.message, "errors": e.errors}), 400
     except ValueError as e:
         return jsonify({"status": "error", "message": str(e)}), 400
     except Exception:
         return jsonify({"status": "error", "message": "No se pudo registrar la orden"}), 500
+    finally:
+        if saved_path and os.path.exists(saved_path):
+            try:
+                os.remove(saved_path)
+            except OSError:
+                pass
 
 
 @order_bp.route('/my-orders', methods=['GET'])

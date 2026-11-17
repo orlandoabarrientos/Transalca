@@ -10,6 +10,7 @@ def auth_employee(client):
         sess['user_id'] = 10
         sess['user_cedula'] = 'V-20000000'
         sess['user_tipo'] = 'empleado'
+        sess['permisos'] = {'orden_compra': {'crear': 1, 'leer': 1, 'actualizar': 1, 'eliminar': 1}}
     return client
 
 

@@ -28,6 +28,17 @@ def raise_if_errors(errors):
         raise ValidationError(errors)
 
 
+def text_or_empty(value):
+    return value if isinstance(value, str) else ''
+
+
+def scalar_text(value):
+    if value is None or isinstance(value, (bool, list, dict, tuple, set)):
+        return None
+    text = str(value).strip()
+    return text or None
+
+
 def clean_string(value):
     if value is None:
         return ""
@@ -155,6 +166,9 @@ def normalize_decimal(errors, field, value, label, min_value=Decimal("0.01"), ma
     try:
         amount = Decimal(raw)
     except (InvalidOperation, ValueError):
+        errors[field] = f"{label} debe ser numerico."
+        return None
+    if not amount.is_finite():
         errors[field] = f"{label} debe ser numerico."
         return None
     if amount < min_value or amount > max_value:

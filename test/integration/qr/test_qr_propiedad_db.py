@@ -2,8 +2,6 @@ import pytest
 
 from helpers.archivos import png
 
-BUG_QR_01 = pytest.mark.xfail(strict=True, reason="BUG-QR-01: /api/qr/<id> (leer, modificar, borrar e imagen) no comprueba el dueno del QR")
-
 
 @pytest.fixture
 def qr_de_a(cliente_a, db, tmp_path, monkeypatch):
@@ -46,15 +44,12 @@ class TestQrPropios:
 
 class TestQrAjenos:
 
-    @BUG_QR_01
     def test_otro_cliente_no_puede_leerlo(self, cliente_b, qr_de_a):
         assert cliente_b.get(f"/api/qr/{qr_de_a}").status_code == 403
 
-    @BUG_QR_01
     def test_otro_cliente_no_puede_generar_su_imagen(self, cliente_b, qr_de_a):
         assert cliente_b.get(f"/api/qr/{qr_de_a}/image").status_code == 403
 
-    @BUG_QR_01
     def test_otro_cliente_no_puede_borrarlo(self, cliente_b, db, qr_de_a):
         response = cliente_b.delete(f"/api/qr/{qr_de_a}")
         assert response.status_code == 403

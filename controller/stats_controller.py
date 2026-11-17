@@ -1,8 +1,9 @@
 from flask import Blueprint, request, jsonify, session
+from model.scoped import scoped
 from model.stats_model import StatsModel
 
 stats_bp = Blueprint('stats', __name__)
-model = StatsModel()
+model = scoped(StatsModel)
 
 @stats_bp.route('/revenue', methods=['GET'])
 def revenue_timeline():

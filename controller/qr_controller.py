@@ -1,10 +1,18 @@
 from flask import Blueprint, request, jsonify, session
+from model.scoped import scoped
 from model.qr_model import QRModel
 
 from config.validation import ValidationError
+from controller._guards import can_access_client, deny
 
 qr_bp = Blueprint('qr', __name__)
-model = QRModel()
+model = scoped(QRModel)
+
+QR_STAFF_READ = (('qr', 'leer'), ('escaner', 'leer'), ('pagos', 'leer'), ('ordenes', 'leer'))
+
+
+def _can_read_qr(qr):
+    return can_access_client(qr.get('usuario_cedula'), *QR_STAFF_READ)
 
 
 
@@ -34,9 +42,11 @@ def my_qrs():
 def get_one(qr_id):
     try:
         qr = model.ejecutar("get_by_id", qr_id)
-        if qr:
-            return jsonify({"status": "success", "data": qr})
-        return jsonify({"status": "error", "message": "QR no encontrado"}), 404
+        if not qr:
+            return jsonify({"status": "error", "message": "QR no encontrado"}), 404
+        if not _can_read_qr(qr):
+            return deny()
+        return jsonify({"status": "success", "data": qr})
     except Exception as e:
         return jsonify({"status": "error", "message": "No se pudo completar la solicitud."}), 500
 
@@ -61,6 +71,8 @@ def update(qr_id):
     try:
         if 'user_id' not in session:
             return jsonify({"status": "error", "message": "No autorizado"}), 401
+        if not model.ejecutar("get_by_id", qr_id):
+            return jsonify({"status": "error", "message": "QR no encontrado"}), 404
         data = request.get_json() or {}
         model.ejecutar("update_qr", qr_id, data)
         return jsonify({"status": "success", "message": "QR modificado correctamente."})
@@ -75,6 +87,8 @@ def delete(qr_id):
     try:
         if 'user_id' not in session:
             return jsonify({"status": "error", "message": "No autorizado"}), 401
+        if not model.ejecutar("get_by_id", qr_id):
+            return jsonify({"status": "error", "message": "QR no encontrado"}), 404
         model.ejecutar("soft_delete", qr_id)
 
 
@@ -88,6 +102,11 @@ def scan(qr_id):
     try:
         if 'user_cedula' not in session:
             return jsonify({"status": "error", "message": "No autorizado"}), 401
+        qr = model.ejecutar("get_by_id", qr_id)
+        if not qr:
+            return jsonify({"status": "error", "message": "QR no encontrado"}), 404
+        if not _can_read_qr(qr):
+            return deny()
         data = model.ejecutar("get_qr_data", qr_id)
         if data:
             return jsonify({"status": "success", "data": data})
@@ -102,6 +121,8 @@ def generate_image(qr_id):
         qr_obj = model.ejecutar("get_by_id", qr_id)
         if not qr_obj:
             return jsonify({"status": "error", "message": "QR no encontrado"}), 404
+        if not _can_read_qr(qr_obj):
+            return deny()
 
         import qrcode
         import io

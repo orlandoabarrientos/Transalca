@@ -55,8 +55,7 @@ class TestAbonos:
         assert _estado(db, credito) == "pagado"
         assert _abonar(admin, credito, "1").status_code == 400
 
-    @pytest.mark.parametrize("monto", ["0", "-10", "abc", "", None, pytest.param("NaN", marks=pytest.mark.xfail(
-        strict=True, reason="BUG-VAL-02: el abono 'NaN' pasa el redondeo y la comparacion 'monto <= 0' lanza InvalidOperation (500)"))])
+    @pytest.mark.parametrize("monto", ["0", "-10", "abc", "", None, "NaN"])
     def test_monto_invalido_devuelve_400(self, admin, credito, monto):
         response = _abonar(admin, credito, monto)
         assert response.status_code == 400

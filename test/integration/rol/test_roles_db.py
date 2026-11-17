@@ -41,14 +41,12 @@ class TestRoles:
     def test_sin_sesion_devuelve_401(self, anon):
         assert anon.post("/api/roles/", json={"nombre": "Rol anonimo"}).status_code == 401
 
-    @pytest.mark.xfail(strict=True, reason="BUG-AUTHZ-01: /api/roles solo exige sesion; un cliente puede crear roles")
     def test_cliente_no_puede_crear_roles(self, cliente_a, db):
         nombre = "Rol " + unique_letters()
         response = cliente_a.post("/api/roles/", json={"nombre": nombre})
         assert response.status_code == 403
         assert _rol(db, nombre) is None
 
-    @pytest.mark.xfail(strict=True, reason="BUG-AUTHZ-01: /api/roles/<id>/permissions solo exige sesion; un cliente puede cambiar permisos")
     def test_cliente_no_puede_modificar_permisos(self, cliente_a, admin):
         nombre = "Rol " + unique_letters()
         role_id = admin.post("/api/roles/", json={"nombre": nombre}).get_json()["id"]

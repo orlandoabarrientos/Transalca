@@ -48,23 +48,12 @@ CASOS = [
 ]
 
 
-CON_CONTROL_DE_PERMISOS = {"/api/modulos/", "/api/backup/restore"}
-BUG_AUTHZ_04 = pytest.mark.xfail(strict=True, reason="BUG-AUTHZ-04: los permisos por modulo no se aplican; cualquier empleado pasa el control de acceso aunque su rol no tenga el permiso")
-
-
-def _marcas(caso):
-    rol, method, path, esperado = caso
-    if esperado == DENEGADO and path not in CON_CONTROL_DE_PERMISOS:
-        return BUG_AUTHZ_04
-    return ()
-
-
 def _id(caso):
     rol, method, path, esperado = caso
     return f"{rol}-{method}-{path.strip('/').replace('/', '_')}-{esperado}"
 
 
-@pytest.mark.parametrize("rol, method, path, esperado", [pytest.param(*c, id=_id(c), marks=_marcas(c)) for c in CASOS])
+@pytest.mark.parametrize("rol, method, path, esperado", [pytest.param(*c, id=_id(c)) for c in CASOS])
 def test_permisos_por_rol(request, rol, method, path, esperado):
     cliente = request.getfixturevalue(rol)
     status = cliente.request(method, path, json={}).status_code

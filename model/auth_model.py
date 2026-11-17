@@ -3,6 +3,7 @@ from model.connection import Connection
 from werkzeug.security import generate_password_hash, check_password_hash
 from config.validation import (
     ValidationError,
+    text_or_empty,
     normalize_cedula,
     normalize_email,
     normalize_phone,
@@ -33,8 +34,8 @@ class AuthModel(Connection):
     def _validate_login(self, data):
         errors = {}
         email = normalize_email(errors, data.get('email'), required=True)
-        credential_value = data.get(CREDENTIAL_FIELD)
-        if not credential_value or not str(credential_value).strip():
+        credential_value = text_or_empty(data.get(CREDENTIAL_FIELD))
+        if not credential_value.strip():
             errors[CREDENTIAL_FIELD] = 'La contrasena es obligatoria.'
         if errors:
             raise ValidationError(errors)
@@ -59,10 +60,10 @@ class AuthModel(Connection):
         clean['telefono'] = normalize_phone(errors, data.get('telefono'))
         clean['email'] = normalize_email(errors, data.get('email'))
         clean['direccion'] = optional_text(errors, 'direccion', data.get('direccion'), 'La direccion', max_len=40)
-        credential_value = data.get(CREDENTIAL_FIELD) or ''
+        credential_value = text_or_empty(data.get(CREDENTIAL_FIELD))
         if not credential_value or not re.match(CREDENTIAL_PATTERN, credential_value):
             errors[CREDENTIAL_FIELD] = 'La contrasena debe tener minimo 8 caracteres, una mayuscula, una minuscula, un numero y un caracter especial.'
-        if data.get(CREDENTIAL_FIELD) != data.get(CONFIRM_CREDENTIAL_FIELD):
+        if credential_value != text_or_empty(data.get(CONFIRM_CREDENTIAL_FIELD)):
             errors[CONFIRM_CREDENTIAL_FIELD] = 'Las contrasenas no coinciden.'
         clean[CREDENTIAL_FIELD] = credential_value
         if errors:
@@ -157,6 +158,11 @@ class AuthModel(Connection):
 
     def _reset_password(self, token, new_password, confirm_password=None):
         errors = {}
+        new_password = text_or_empty(new_password)
+        if confirm_password is not None:
+            confirm_password = text_or_empty(confirm_password)
+        if not isinstance(token, str) or not token.strip():
+            return False
         if not new_password or not re.match(CREDENTIAL_PATTERN, new_password or ''):
             errors[CREDENTIAL_FIELD] = 'La contrasena debe tener minimo 8 caracteres, una mayuscula, una minuscula, un numero y un caracter especial.'
         if confirm_password is not None and new_password != confirm_password:

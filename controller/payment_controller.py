@@ -1,12 +1,13 @@
 from flask import Blueprint, request, jsonify, session
+from model.scoped import scoped
 from model.payment_model import PaymentModel
 from model.notification_model import NotificationModel
 
 from config.validation import ValidationError
 
 payment_bp = Blueprint('payments', __name__)
-model = PaymentModel()
-notification_model = NotificationModel()
+model = scoped(PaymentModel)
+notification_model = scoped(NotificationModel)
 
 
 
@@ -55,6 +56,8 @@ def approve(comp_id):
             email_data = model.ejecutar("get_order_info_for_email", comp['orden_venta_id']) if comp else None
             return jsonify({"status": "success", "message": "Pago verificado correctamente", "email_data": email_data})
         return jsonify({"status": "error", "message": "No se pudo verificar el pago"}), 500
+    except ValueError as e:
+        return jsonify({"status": "error", "message": str(e)}), 400
     except Exception:
         return jsonify({"status": "error", "message": "No se pudo verificar el pago"}), 500
 

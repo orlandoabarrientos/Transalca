@@ -1,4 +1,5 @@
 from flask import Blueprint, request, jsonify
+from model.scoped import scoped
 from model.client_model import ClientModel
 from model.vehicle_model import VehicleModel
 
@@ -6,8 +7,8 @@ from controller._guards import can_access_client, deny, is_employee, require_log
 from config.validation import ValidationError, normalize_cedula, normalize_email
 
 client_bp = Blueprint('client_admin', __name__)
-model = ClientModel()
-vehicle_model = VehicleModel()
+model = scoped(ClientModel)
+vehicle_model = scoped(VehicleModel)
 
 
 @client_bp.route('/', methods=['GET'])
@@ -54,9 +55,9 @@ def check_unique():
         if not is_employee():
             return deny()
         payload = request.get_json(silent=True) or {}
-        field = (payload.get('field') or '').strip()
-        value = (payload.get('value') or '').strip()
-        exclude = (payload.get('exclude') or '').strip()
+        field = str(payload.get('field') or '').strip()
+        value = str(payload.get('value') or '').strip()
+        exclude = str(payload.get('exclude') or '').strip()
         if field == 'cedula':
             errors = {}
             cedula, _, _ = normalize_cedula(errors, {'cedula': value})
@@ -76,7 +77,7 @@ def check_unique():
             placa = value.upper()
             if not placa:
                 return jsonify({"status": "error", "message": "La placa es obligatoria."}), 400
-            owner = (payload.get('cedula') or '').strip()
+            owner = str(payload.get('cedula') or '').strip()
             exists = vehicle_model.ejecutar("owner_has_placa", owner, placa, exclude or None)
             return jsonify({"status": "success", "exists": exists})
         return jsonify({"status": "error", "message": "Campo no valido."}), 400

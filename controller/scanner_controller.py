@@ -1,15 +1,38 @@
 from flask import Blueprint, request, jsonify, session, send_file
+from model.scoped import scoped
 from model.order_model import OrderModel
 from model.scanner_model import ScannerModel
 from model.notification_model import NotificationModel
+from model.payment_model import PaymentModel
 
 import qrcode
 import io
 
 
 scanner_bp = Blueprint('scanner', __name__)
-model = ScannerModel()
-notification_model = NotificationModel()
+model = scoped(ScannerModel)
+notification_model = scoped(NotificationModel)
+payment_model = scoped(PaymentModel)
+
+TIPOS_VALIDACION = ('validar_pago', 'factura')
+RESPUESTAS_VALIDACION = ('aprobar', 'rechazar')
+
+
+def _positive_id(value):
+    if isinstance(value, bool) or value is None:
+        return None
+    if isinstance(value, float):
+        if not value.is_integer():
+            return None
+        value = int(value)
+    if isinstance(value, str):
+        value = value.strip()
+        if not value.isdigit():
+            return None
+    if not isinstance(value, (int, str)):
+        return None
+    number = int(value)
+    return number if 0 < number <= 2147483647 else None
 
 
 
@@ -25,6 +48,10 @@ def scan_qr():
 
         data = request.get_json() or {}
         raw = data.get('raw') or data.get('codigo') or ''
+        if isinstance(raw, int) and not isinstance(raw, bool):
+            raw = str(raw)
+        if not isinstance(raw, str):
+            return jsonify({"status": "error", "message": "El codigo QR no es valido."}), 400
 
         qr, error = model.ejecutar("resolve_qr_from_raw", raw)
         if error:
@@ -135,11 +162,13 @@ def solicitar_validacion():
             return jsonify({"status": "error", "message": "Debe iniciar sesion para solicitar validacion"}), 401
 
         data = request.get_json() or {}
-        orden_id = data.get('orden_id')
-        tipo = data.get('tipo', 'validar_pago')
+        orden_id = _positive_id(data.get('orden_id'))
+        tipo = data.get('tipo') or 'validar_pago'
 
         if not orden_id:
             return jsonify({"status": "error", "message": "ID de orden requerido"}), 400
+        if tipo not in TIPOS_VALIDACION:
+            return jsonify({"status": "error", "message": "Tipo de validacion no valido."}), 400
 
         orden = model.ejecutar("get_order_basic", orden_id)
         if not orden:
@@ -213,38 +242,41 @@ def responder_validacion():
             return jsonify({"status": "error", "message": "Solo empleados"}), 403
 
         data = request.get_json() or {}
-        solicitud_id = data.get('solicitud_id')
+        solicitud_id = _positive_id(data.get('solicitud_id'))
         respuesta = data.get('respuesta')
 
         if not solicitud_id or not respuesta:
             return jsonify({"status": "error", "message": "Datos incompletos"}), 400
+        if respuesta not in RESPUESTAS_VALIDACION:
+            return jsonify({"status": "error", "message": "Respuesta no valida."}), 400
 
         req = model.ejecutar("get_validation_by_id", solicitud_id)
         if not req:
             return jsonify({"status": "error", "message": "Solicitud no encontrada"}), 404
-
-        estado_solicitud = 'aprobada' if respuesta == 'aprobar' else 'rechazada'
-
-        model.ejecutar("set_validation_status", solicitud_id, estado_solicitud)
+        if str(req.get('estado') or 'pendiente') != 'pendiente':
+            return jsonify({"status": "error", "message": "Esta solicitud ya fue respondida."}), 400
 
         orden_id = req['orden_venta_id']
         orden = model.ejecutar("order_client_cedula", orden_id)
+        comprobante = payment_model.ejecutar("get_by_id", req['comprobante_pago_id'])
         if respuesta == 'aprobar':
-            model.ejecutar("set_order_status", orden_id, 'aprobada')
-            model.ejecutar("set_comprobante_status", req['comprobante_pago_id'], 'verificado')
-            OrderModel().ejecutar("activate_services_for_order", orden_id)
-            if orden:
-                notification_model.ejecutar("notify_payment_status", orden.get('cliente_cedula'), orden_id, True)
+            if comprobante and comprobante.get('estado') != 'verificado':
+                payment_model.ejecutar("approve", req['comprobante_pago_id'], session.get('user_cedula'))
+                if orden:
+                    notification_model.ejecutar("notify_payment_status", orden.get('cliente_cedula'), orden_id, True)
+            model.ejecutar("set_validation_status", solicitud_id, 'aprobada')
             msg = "Validacion aprobada con exito."
         else:
-            if req['tipo'] == 'validar_pago':
-                model.ejecutar("set_order_status", orden_id, 'rechazada')
-                model.ejecutar("set_comprobante_status", req['comprobante_pago_id'], 'rechazado')
+            if req['tipo'] == 'validar_pago' and comprobante and comprobante.get('estado') == 'pendiente':
+                payment_model.ejecutar("reject", req['comprobante_pago_id'], session.get('user_cedula'), 'Validacion de pago rechazada por el equipo.')
                 if orden:
                     notification_model.ejecutar("notify_payment_status", orden.get('cliente_cedula'), orden_id, False, 'Validacion de pago rechazada por el equipo.')
+            model.ejecutar("set_validation_status", solicitud_id, 'rechazada')
             msg = "Validacion rechazada."
 
         return jsonify({"status": "success", "message": msg})
+    except ValueError as e:
+        return jsonify({"status": "error", "message": str(e)}), 400
     except Exception as e:
         return jsonify({"status": "error", "message": "Error al procesar respuesta"}), 500
 
@@ -258,7 +290,7 @@ def alerta_vista():
             return jsonify({"status": "error", "message": "Solo empleados"}), 403
 
         data = request.get_json() or {}
-        solicitud_id = data.get('solicitud_id')
+        solicitud_id = _positive_id(data.get('solicitud_id'))
         if not solicitud_id:
             return jsonify({"status": "error", "message": "ID de solicitud requerido"}), 400
 

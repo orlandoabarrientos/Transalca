@@ -60,8 +60,8 @@ class ServiceMechanicModel(Connection):
             "LEFT JOIN comisiones_mecanico cm ON cm.servicio_mecanico_id = sm.id_servicio_mecanico "
             "WHERE sm.id_servicio_mecanico = %s", (aid,))
         if item:
-            nombre = (item.get('mecanico_nombre_base') or '').strip()
-            apellido = (item.get('mecanico_apellido_base') or '').strip()
+            nombre = str(item.get('mecanico_nombre_base') or '').strip()
+            apellido = str(item.get('mecanico_apellido_base') or '').strip()
             full_name = f"{nombre} {apellido}".strip()
             item['mecanico_nombre'] = full_name if full_name else None
             item.pop('mecanico_nombre_base', None)
@@ -124,17 +124,17 @@ class ServiceMechanicModel(Connection):
         orden_venta_id = None
         if data.get('orden_venta_id') not in (None, ''):
             orden_venta_id = normalize_int(errors, 'orden_venta_id', data.get('orden_venta_id'), 'La orden')
-        mecanico_cedula = (data.get('mecanico_cedula') or '').strip() or None
+        mecanico_cedula = str(data.get('mecanico_cedula') or '').strip() or None
         observaciones_raw = data.get('observaciones')
         if observaciones_raw is not None and str(observaciones_raw) != '' and not str(observaciones_raw).strip():
             errors['observaciones'] = 'Las observaciones no pueden contener solo espacios en blanco.'
         observaciones = optional_text(errors, 'observaciones', data.get('observaciones'), 'Las observaciones', max_len=255, allow_serial=True)
         if observaciones and 'observaciones' not in errors and not OBSERVACIONES_RE.match(observaciones):
             errors['observaciones'] = 'Las observaciones solo pueden contener letras, numeros, espacios, puntos, comas y guiones.'
-        cliente_cedula = (data.get('cliente_cedula') or '').strip() or None
+        cliente_cedula = str(data.get('cliente_cedula') or '').strip() or None
         if not cliente_cedula:
             errors['cliente_cedula'] = 'Debe seleccionar un cliente.'
-        vehiculo_placa = (data.get('vehiculo_placa') or '').strip().upper() or None
+        vehiculo_placa = str(data.get('vehiculo_placa') or '').strip().upper() or None
         if not vehiculo_placa:
             errors['vehiculo_placa'] = 'Debe seleccionar un vehiculo.'
         estado_default = 'asignado' if mecanico_cedula else 'sin_asignar'
@@ -186,7 +186,7 @@ class ServiceMechanicModel(Connection):
 
     def _validate_mechanic_update(self, data):
         errors = {}
-        mecanico_cedula = (data.get('mecanico_cedula') or '').strip()
+        mecanico_cedula = str(data.get('mecanico_cedula') or '').strip()
         if not mecanico_cedula:
             errors['mecanico_cedula'] = 'Debe seleccionar un mecanico.'
         elif not self._mechanic_exists(mecanico_cedula):
@@ -256,6 +256,7 @@ class ServiceMechanicModel(Connection):
              clean['cliente_cedula'], clean['vehiculo_placa'], estado or 'sin_asignar', aid))
 
     def _delete_assignment(self, aid):
+        self.delete("transalca", "DELETE FROM comisiones_mecanico WHERE servicio_mecanico_id = %s", (aid,))
         return self.delete("transalca", "DELETE FROM servicio_mecanico WHERE id_servicio_mecanico = %s", (aid,))
 
     def _complete_service_sp(self, aid, porcentaje_comision=None, observaciones=None):

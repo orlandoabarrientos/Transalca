@@ -106,18 +106,30 @@ class TicketModel(Connection):
     def _get_by_cliente(self, cliente_cedula):
         return self.fetch_all("transalca", TICKET_BY_CLIENT_SQL, (cliente_cedula,))
 
+    def _ensure_client(self, cliente_cedula):
+        from model.order_model import OrderModel
+        if not OrderModel().ejecutar("ensure_client_exists", cliente_cedula):
+            raise ValueError("No se encontro el cliente indicado para el ticket.")
+
     def _create(self, data):
         self.cliente_cedula = data['cliente_cedula']
         self.asunto = data['asunto']
         self.descripcion = data.get('descripcion') or ''
-        self.prioridad = data.get('prioridad', 'media')
-        referencia_tipo = (data.get('referencia_tipo') or 'general').strip().lower()
+        self.prioridad = data.get('prioridad') or 'media'
+        self._ensure_client(self._cliente_cedula)
+        referencia_tipo = str(data.get('referencia_tipo') or 'general').strip().lower()
         referencia_id = None
         if data.get('vehiculo_placa') or data.get('vehiculo_id'):
             referencia_tipo = 'vehiculo'
             vehicle_key = data.get('vehiculo_placa') or data.get('vehiculo_id')
-            vehicle = self.fetch_one("transalca", "SELECT placa_vehiculo FROM vehiculos WHERE placa_vehiculo=%s", (str(vehicle_key).strip().upper(),))
-            referencia_id = vehicle['placa_vehiculo'] if vehicle else None
+            vehicle = self.fetch_one("transalca",
+                "SELECT v.placa_vehiculo FROM vehiculos v "
+                "INNER JOIN cliente_vehiculo cv ON cv.vehiculo_placa = v.placa_vehiculo AND cv.estado = 1 "
+                "WHERE v.placa_vehiculo = %s AND cv.cliente_cedula = %s",
+                (str(vehicle_key).strip().upper(), self._cliente_cedula))
+            if not vehicle:
+                raise ValueError("El vehiculo seleccionado no pertenece al cliente del ticket.")
+            referencia_id = vehicle['placa_vehiculo']
         elif referencia_tipo == 'producto' and data.get('referencia_id'):
             product = self.fetch_one("transalca", "SELECT codigo FROM productos WHERE codigo=%s AND estado=1", (data.get('referencia_id'),))
             referencia_id = product['codigo'] if product else None
@@ -146,7 +158,7 @@ class TicketModel(Connection):
             "INSERT INTO ticket_respuestas (ticket_id, autor_id, autor_tipo, "
             "mensaje_ticket_respuesta, adjunto_url) VALUES (%s, %s, %s, %s, %s)",
             (data['ticket_id'], data['autor_id'], data['autor_tipo'],
-             data['mensaje'].strip(), data.get('adjunto_url')))
+             str(data['mensaje']).strip(), data.get('adjunto_url')))
 
     def _get_responses(self, ticket_id):
         responses = self.fetch_all("transalca",

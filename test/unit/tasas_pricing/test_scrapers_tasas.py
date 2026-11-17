@@ -76,7 +76,6 @@ class TestBcv:
         with pytest.raises(ValueError):
             bcv_rate_model._normalize_number("sin tasa")
 
-    @pytest.mark.xfail(strict=True, reason="BUG-NET-01: get_bcv_rates usa verify=False por defecto (no verifica el certificado TLS del BCV)")
     def test_verifica_tls_por_defecto(self, mocker):
         get = mocker.patch("model.bcv_rate_model.requests.get", return_value=_respuesta(HTML_BCV))
         get_bcv_rates()

@@ -84,7 +84,6 @@ class TestPromotionController:
         assert json_data["status"] == "success"
         assert json_data["id"] == 1
 
-    @pytest.mark.xfail(strict=True, reason="BUG-PROMO-03: el frontend llama DELETE /api/promotions/<id> (public/js/promotions.js) pero esa ruta no existe y responde 405")
     @patch("model.promotion_model.PromotionModel._soft_delete")
     @patch("model.promotion_model.PromotionModel._get_by_id")
     def test_delete_promotion_success(self, mock_get_by_id, mock_soft_delete, auth_employee_client):

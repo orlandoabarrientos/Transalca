@@ -1,14 +1,16 @@
 from flask import Blueprint, request, jsonify, session
 from controller._guards import can_access_client, deny, is_employee, require_login
+from model.scoped import scoped
 from model.promotion_model import PromotionModel
 
 from config.validation import ValidationError, optional_text
+from config.uploads import has_allowed_content
 import os
 import time
 from werkzeug.utils import secure_filename
 
 promotion_bp = Blueprint('promotions', __name__)
-model = PromotionModel()
+model = scoped(PromotionModel)
 
 UPLOAD_FOLDER = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'public', 'assets', 'images')
 ALLOWED_IMAGE_EXTENSIONS = {'png', 'jpg', 'jpeg', 'webp'}
@@ -32,6 +34,8 @@ def _save_image(file, promo_id):
         return None, "Solo se permiten imagenes png, jpg, jpeg o webp."
     if file.mimetype not in {'image/png', 'image/jpeg', 'image/webp', 'image/jpg'}:
         return None, "El archivo no es una imagen valida."
+    if not has_allowed_content(file):
+        return None, "El contenido del archivo no corresponde a una imagen valida."
     file.seek(0, os.SEEK_END)
     size = file.tell()
     file.seek(0)
@@ -178,6 +182,20 @@ def update(promo_id):
         return jsonify({"status": "error", "message": "No se pudo modificar la promocion."}), 500
 
 
+@promotion_bp.route('/<int:promo_id>', methods=['DELETE'])
+def delete(promo_id):
+    try:
+        auth_error = _require_employee()
+        if auth_error:
+            return auth_error
+        if not model.ejecutar("get_by_id", promo_id):
+            return jsonify({"status": "error", "message": "Promocion no encontrada."}), 404
+        model.ejecutar("soft_delete", promo_id)
+        return jsonify({"status": "success", "message": "Promocion eliminada correctamente."})
+    except Exception:
+        return jsonify({"status": "error", "message": "No se pudo eliminar la promocion."}), 500
+
+
 @promotion_bp.route('/<int:promo_id>/image', methods=['POST'])
 def upload_image(promo_id):
     try:
@@ -209,9 +227,9 @@ def assign_card():
         data = request.get_json() or {}
         if not data.get('cliente_cedula') or not data.get('promocion_id'):
             return jsonify({"status": "error", "message": "Datos incompletos."}), 400
-        card_id = model.ejecutar("assign_card_to_client", data['cliente_cedula'], data['promocion_id'])
+        card_id = model.ejecutar("assign_card_to_client", str(data['cliente_cedula']).strip(), data['promocion_id'])
         if not card_id:
-            return jsonify({"status": "error", "message": "No se pudo registrar la tarjeta."}), 400
+            return jsonify({"status": "error", "message": "El cliente o la promocion seleccionada no existen."}), 400
 
         return jsonify({"status": "success", "message": "Tarjeta registrada correctamente.", "id": card_id})
     except Exception:

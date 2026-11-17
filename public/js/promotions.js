@@ -470,8 +470,8 @@ function buildCompletedPromoAlert(card, accumulated, required) {
     if (required > 0 && accumulated >= required) {
         let expiryText = '';
         if (card.fecha_fin) {
-            const dateObj = new Date(card.fecha_fin);
-            expiryText = isNaN(dateObj.getTime()) ? '' : dateObj.toLocaleDateString();
+            const dateObj = typeof parseServerDate === 'function' ? parseServerDate(card.fecha_fin) : new Date(card.fecha_fin);
+            expiryText = !dateObj || isNaN(dateObj.getTime()) ? '' : dateObj.toLocaleDateString('es-VE');
         }
         return `<div class="completed-promo-alert mb-2">
             <span><i class="bi bi-gift-fill me-1"></i> Tarjeta Completada</span>

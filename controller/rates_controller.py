@@ -24,7 +24,7 @@ def _fetch_rates():
     
     try:
         from model.bcv_rate_model import get_bcv_rates
-        bcv = get_bcv_rates(verify=False)
+        bcv = get_bcv_rates()
         result["bcv"]["usd"] = round(bcv.get("usd", 0), 4)
         result["bcv"]["eur"] = round(bcv.get("eur", 0), 4)
     except Exception as e:
@@ -66,7 +66,7 @@ def get_rates():
 def get_bcv_only():
     try:
         from model.bcv_rate_model import get_bcv_rates
-        bcv = get_bcv_rates(verify=False)
+        bcv = get_bcv_rates()
         return jsonify({
             "status": "success",
             "data": {

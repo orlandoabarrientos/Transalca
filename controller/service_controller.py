@@ -1,10 +1,11 @@
 from flask import Blueprint, request, jsonify, session
+from model.scoped import scoped
 from model.service_model import ServiceModel
 
 from config.validation import ValidationError
 
 service_bp = Blueprint('services', __name__)
-model = ServiceModel()
+model = scoped(ServiceModel)
 
 
 @service_bp.route('/check-unique', methods=['GET'])

@@ -443,6 +443,31 @@ function handleProductImageError(img) {
     }
 }
 
+function parseServerDate(value) {
+    if (!value) return null;
+    if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
+    const text = String(value).trim();
+    const local = text.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?)?$/);
+    if (local) {
+        return new Date(Number(local[1]), Number(local[2]) - 1, Number(local[3]), Number(local[4] || 0), Number(local[5] || 0), Number(local[6] || 0));
+    }
+    const parsed = new Date(text);
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
+function productHasStock(product = {}) {
+    if (product.stock === undefined || product.stock === null || product.stock === '') return true;
+    return Number(product.stock) > 0;
+}
+
+function buildAddToCartButton(product = {}, label = 'Agregar al carrito') {
+    const cartCode = encodeURIComponent(String(product.codigo || ''));
+    if (!productHasStock(product)) {
+        return '<button type="button" class="btn-add-cart" disabled aria-disabled="true"><i class="bi bi-x-circle me-1"></i>Agotado</button>';
+    }
+    return `<button type="button" class="btn-add-cart" onclick="addToCart(decodeURIComponent('${cartCode}'))"><i class="bi bi-cart-plus me-1"></i>${escapeHtml(label)}</button>`;
+}
+
 function formatCurrency(amount) {
     return parseFloat(amount || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }

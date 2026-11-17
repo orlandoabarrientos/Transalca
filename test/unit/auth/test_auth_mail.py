@@ -169,11 +169,14 @@ class TestAuthRecoveryFlow:
         assert "token=secret_token_abc123" in mail_args[2]
 
     @patch.object(AuthModel, "ejecutar", return_value=None)
-    def test_do_recover_email_not_found(self, mock_ejecutar, client):
+    @patch.object(MailService, "send_recovery_email", return_value=True)
+    def test_do_recover_email_not_found_does_not_reveal_it(self, mock_mail, mock_ejecutar, client):
         response = client.post('/auth/do_recover', json={"email": "noexiste@correo.com"})
-        assert response.status_code == 404
+        assert response.status_code == 200
         data = response.get_json()
-        assert data["status"] == "error"
+        assert data["status"] == "success"
+        assert "errors" not in data
+        mock_mail.assert_not_called()
 
     def test_reset_page_without_token_redirects(self, client):
         response = client.get('/auth/reset')

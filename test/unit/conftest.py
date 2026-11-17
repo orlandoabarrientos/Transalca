@@ -2,7 +2,7 @@ import pytest
 
 from app import app as flask_app
 
-ADMIN = {"user_id": 1, "user_cedula": "V-10000000", "user_tipo": "admin"}
+ADMIN = {"user_id": 1, "user_cedula": "V-10000000", "user_tipo": "admin", "roles": ["Administrador"]}
 CLIENTE = {"user_id": 2, "user_cedula": "V-12345678", "user_tipo": "cliente"}
 
 
@@ -43,7 +43,7 @@ def auth_admin_user(auth_admin):
 
 @pytest.fixture
 def auth_admin_client(client):
-    return _con_sesion(client, roles=["Administrador"], **ADMIN)
+    return _con_sesion(client, **ADMIN)
 
 
 @pytest.fixture

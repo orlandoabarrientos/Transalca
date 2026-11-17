@@ -73,10 +73,7 @@ class TestRedireccionNext:
         ("https://sitio-externo.example/robo", "/admin/dashboard"),
         ("//sitio-externo.example", "/admin/dashboard"),
         ("javascript:alert(1)", "/admin/dashboard"),
-        pytest.param("/\\sitio-externo.example", "/admin/dashboard", marks=pytest.mark.xfail(
-            strict=True,
-            reason="BUG-AUTH-02: el parametro next acepta '/\\\\dominio', que los navegadores tratan como '//dominio' (redireccion abierta)",
-        )),
+        ("/\\sitio-externo.example", "/admin/dashboard"),
     ])
     def test_next_solo_admite_rutas_internas(self, anon, next_url, esperado):
         response = anon.post("/auth/do_login", json={

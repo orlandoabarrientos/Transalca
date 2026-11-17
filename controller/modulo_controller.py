@@ -1,11 +1,12 @@
 from flask import Blueprint, request, jsonify, session
 
+from model.scoped import scoped
 from model.modulo_model import ModuloModel
 from controller._guards import require_login, require_module, is_admin
 from config.validation import ValidationError
 
 modulo_bp = Blueprint('modulos', __name__)
-model = ModuloModel()
+model = scoped(ModuloModel)
 
 
 def _filtered_sidebar():

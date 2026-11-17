@@ -31,7 +31,10 @@ class CreditModel(Connection):
 
     def _as_money(self, value):
         try:
-            return Decimal(str(value or 0)).quantize(Decimal("0.01"))
+            parsed = Decimal(str(value or 0))
+            if not parsed.is_finite():
+                return Decimal("0.00")
+            return parsed.quantize(Decimal("0.01"))
         except (InvalidOperation, ValueError):
             return Decimal("0.00")
 
@@ -52,7 +55,10 @@ class CreditModel(Connection):
             errors[field] = f"{label} es obligatorio."
             return None
         try:
-            amount = Decimal(raw).quantize(Decimal("0.01"))
+            parsed = Decimal(raw)
+            if not parsed.is_finite():
+                raise InvalidOperation()
+            amount = parsed.quantize(Decimal("0.01"))
         except (InvalidOperation, ValueError):
             errors[field] = f"{label} no es válido."
             return None
@@ -127,7 +133,7 @@ class CreditModel(Connection):
                 continue
             days_left = (due_date - today).days
             company = (row.get('razon_social') or row.get('rif') or 'Empresa').strip()
-            email = (row.get('email') or '').strip()
+            email = str(row.get('email') or '').strip()
             is_juridica = (str(row.get('tipo_cliente') or '').strip().lower() == 'juridica')
             monto_bs = (monto_deuda * tasa_bcv).quantize(Decimal("0.01")) if tasa_bcv else None
 
@@ -429,7 +435,7 @@ class CreditModel(Connection):
 
     def _create_credit(self, data):
         errors = {}
-        cliente_cedula = (data.get('cliente_cedula') or '').strip()
+        cliente_cedula = str(data.get('cliente_cedula') or '').strip()
         if not cliente_cedula:
             errors['cliente_cedula'] = "La empresa es obligatoria."
         total = self._validate_amount(data.get('total'), 'total', errors, "El monto")

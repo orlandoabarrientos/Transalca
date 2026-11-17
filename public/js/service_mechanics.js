@@ -69,7 +69,7 @@ async function loadClients() {
         if (!select) return;
         select.innerHTML = '<option value="">Seleccione cliente...</option>';
         clientsCache.forEach(c => {
-            select.innerHTML += `<option value="${c.cedula}">${escapeHtml(c.nombre)} ${escapeHtml(c.apellido)} (${c.cedula})</option>`;
+            select.innerHTML += `<option value="${escapeHtml(c.cedula)}">${escapeHtml(c.nombre)} ${escapeHtml(c.apellido)} (${escapeHtml(c.cedula)})</option>`;
         });
     } catch (e) {}
 }
@@ -87,7 +87,7 @@ async function loadVehiclesForClient(clienteCedula) {
         const vehicles = res.data || [];
         select.innerHTML = '<option value="">Seleccione vehículo...</option>';
         vehicles.forEach(v => {
-            select.innerHTML += `<option value="${v.placa}">${escapeHtml(v.marca)} ${escapeHtml(v.modelo)} - ${escapeHtml(v.placa)}</option>`;
+            select.innerHTML += `<option value="${escapeHtml(v.placa)}">${escapeHtml(v.marca)} ${escapeHtml(v.modelo)} - ${escapeHtml(v.placa)}</option>`;
         });
     } catch (e) {
         select.innerHTML = '<option value="">Error al cargar vehículos</option>';
@@ -122,7 +122,7 @@ async function loadServices() {
         const serviceSelect = document.getElementById('servicio_id');
         serviceSelect.innerHTML = '<option value="">Seleccione servicio</option>';
         (res.data || []).forEach(item => {
-            serviceSelect.innerHTML += `<option value="${item.id}">${item.nombre}${item.sucursal_nombre ? ` - ${item.sucursal_nombre}` : ''}</option>`;
+            serviceSelect.innerHTML += `<option value="${escapeHtml(item.id)}">${escapeHtml(item.nombre)}${item.sucursal_nombre ? ` - ${escapeHtml(item.sucursal_nombre)}` : ''}</option>`;
         });
     } catch (e) { }
 }
@@ -132,7 +132,7 @@ async function loadMechanics() {
         const res = await apiCall('/api/mechanics/');
         mechanicsCache = (res.data || []).filter(m => Number(m.estado) === 1);
         const baseOptions = '<option value="">Sin asignar por ahora</option>';
-        const allOptions = mechanicsCache.map(m => `<option value="${m.cedula}">${m.nombre} ${m.apellido} (${m.cedula})</option>`).join('');
+        const allOptions = mechanicsCache.map(m => `<option value="${escapeHtml(m.cedula)}">${escapeHtml(m.nombre)} ${escapeHtml(m.apellido)} (${escapeHtml(m.cedula)})</option>`).join('');
         document.getElementById('mecanico_cedula').innerHTML = baseOptions + allOptions;
         document.getElementById('assignment_mechanic_cedula').innerHTML = '<option value="">Seleccione mecánico</option>' + allOptions;
     } catch (e) { }
@@ -308,7 +308,10 @@ async function saveAssignment() {
         assignmentModal.hide();
         showToast(res.message || 'Servicio mecánico registrado correctamente', 'success');
         loadAssignments();
-    } catch (e) { }
+    } catch (e) {
+        setButtonLoading(saveBtn, false);
+        showToast('No se pudo guardar el servicio mecánico', 'error');
+    }
 }
 
 function editAssignment(id) {
@@ -440,6 +443,7 @@ async function updateAssignmentStatus(assignmentId, estado) {
             return;
         }
         showToast(res.message || 'Estado actualizado', 'success');
+        loadAssignments();
     } catch (e) {
         loadAssignments();
     }

@@ -1,10 +1,12 @@
 from flask import Blueprint, request, jsonify, session
+from model.scoped import scoped
 from model.category_model import CategoryModel
 import os
 import time
 from werkzeug.utils import secure_filename
 
 from config.validation import ValidationError
+from config.uploads import has_allowed_content
 
 UPLOAD_FOLDER = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'public', 'assets', 'images')
 
@@ -17,6 +19,8 @@ def _save_image(file, nombre):
         return None, "Solo se permiten imagenes png, jpg, jpeg o webp."
     if file.mimetype not in {'image/png', 'image/jpeg', 'image/webp', 'image/jpg'}:
         return None, "El archivo no es una imagen valida."
+    if not has_allowed_content(file):
+        return None, "El contenido del archivo no corresponde a una imagen valida."
     file.seek(0, os.SEEK_END)
     size = file.tell()
     file.seek(0)
@@ -31,7 +35,7 @@ def _save_image(file, nombre):
 
 
 category_bp = Blueprint('categories', __name__)
-model = CategoryModel()
+model = scoped(CategoryModel)
 
 
 
@@ -132,8 +136,12 @@ def delete():
     try:
         if 'user_id' not in session:
             return jsonify({"status": "error", "message": "No autorizado"}), 401
-        data = request.get_json()
-        nombre = data.get('nombre', '')
+        data = request.get_json() or {}
+        nombre = str(data.get('nombre') or '').strip()
+        if not nombre:
+            return jsonify({"status": "error", "message": "Debe indicar el nombre del registro."}), 400
+        if not model.ejecutar("get_by_nombre", nombre):
+            return jsonify({"status": "error", "message": "Categoria no encontrada."}), 404
         model.ejecutar("soft_delete", nombre)
 
 
@@ -147,8 +155,12 @@ def toggle():
     try:
         if 'user_id' not in session:
             return jsonify({"status": "error", "message": "No autorizado"}), 401
-        data = request.get_json()
-        nombre = data.get('nombre', '')
+        data = request.get_json() or {}
+        nombre = str(data.get('nombre') or '').strip()
+        if not nombre:
+            return jsonify({"status": "error", "message": "Debe indicar el nombre del registro."}), 400
+        if not model.ejecutar("get_by_nombre", nombre):
+            return jsonify({"status": "error", "message": "Categoria no encontrada."}), 404
         model.ejecutar("toggle_estado", nombre)
         return jsonify({"status": "success", "message": "Categoria eliminada correctamente."})
     except Exception as e:

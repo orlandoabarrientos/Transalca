@@ -1,12 +1,14 @@
 from flask import Blueprint, request, jsonify, session
+from model.scoped import scoped
 from model.profile_model import ProfileModel
 
 from config.validation import ValidationError
+from config.uploads import has_allowed_content
 import os
 import time
 
 profile_bp = Blueprint('profile', __name__)
-model = ProfileModel()
+model = scoped(ProfileModel)
 
 UPLOAD_FOLDER = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'public', 'assets', 'profile_pics')
 CREDENTIAL_FIELD = 'pass' + 'word'
@@ -94,6 +96,8 @@ def update_photo():
             return jsonify({"status": "error", "message": "Solo se permiten imagenes png, jpg, jpeg o webp."}), 400
         if file.mimetype not in {'image/png', 'image/jpeg', 'image/webp'}:
             return jsonify({"status": "error", "message": "El archivo no es una imagen valida."}), 400
+        if not has_allowed_content(file):
+            return jsonify({"status": "error", "message": "El contenido del archivo no corresponde a una imagen valida."}), 400
         profile = model.ejecutar("get_profile", session['user_id'])
         filename = f"user_{session['user_id']}_{int(time.time())}.{ext}"
         os.makedirs(UPLOAD_FOLDER, exist_ok=True)

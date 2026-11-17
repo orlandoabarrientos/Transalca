@@ -1,10 +1,11 @@
 from flask import Blueprint, request, jsonify, session
+from model.scoped import scoped
 from model.brand_model import BrandModel
 
 from config.validation import ValidationError
 
 brand_bp = Blueprint('brands', __name__)
-model = BrandModel()
+model = scoped(BrandModel)
 
 
 
@@ -81,8 +82,12 @@ def delete():
     try:
         if 'user_id' not in session:
             return jsonify({"status": "error", "message": "No autorizado"}), 401
-        data = request.get_json()
-        nombre = data.get('nombre', '')
+        data = request.get_json() or {}
+        nombre = str(data.get('nombre') or '').strip()
+        if not nombre:
+            return jsonify({"status": "error", "message": "Debe indicar el nombre del registro."}), 400
+        if not model.ejecutar("get_by_nombre", nombre):
+            return jsonify({"status": "error", "message": "Marca no encontrada."}), 404
         model.ejecutar("soft_delete", nombre)
 
 
@@ -96,8 +101,12 @@ def toggle():
     try:
         if 'user_id' not in session:
             return jsonify({"status": "error", "message": "No autorizado"}), 401
-        data = request.get_json()
-        nombre = data.get('nombre', '')
+        data = request.get_json() or {}
+        nombre = str(data.get('nombre') or '').strip()
+        if not nombre:
+            return jsonify({"status": "error", "message": "Debe indicar el nombre del registro."}), 400
+        if not model.ejecutar("get_by_nombre", nombre):
+            return jsonify({"status": "error", "message": "Marca no encontrada."}), 404
         model.ejecutar("toggle_estado", nombre)
         return jsonify({"status": "success", "message": "Marca eliminada correctamente."})
     except Exception as e:

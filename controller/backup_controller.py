@@ -66,6 +66,8 @@ def download(filename):
         if filepath:
             return send_file(filepath, as_attachment=True)
         return jsonify({"status": "error", "message": "Archivo no encontrado"}), 404
+    except ValueError as e:
+        return jsonify({"status": "error", "message": str(e)}), 400
     except Exception as e:
         return jsonify({"status": "error", "message": "No se pudo completar la solicitud."}), 500
 
@@ -81,6 +83,8 @@ def delete(filename):
             model.ejecutar("log_event", session['user_id'], 'ELIMINAR', 'RESPALDOS', f"Respaldo eliminado: {filename}", request.remote_addr)
             return jsonify({"status": "success", "message": "Respaldo eliminado"})
         return jsonify({"status": "error", "message": "Archivo no encontrado"}), 404
+    except ValueError as e:
+        return jsonify({"status": "error", "message": str(e)}), 400
     except Exception as e:
         return jsonify({"status": "error", "message": "No se pudo completar la solicitud."}), 500
 
@@ -112,7 +116,7 @@ def restore_backup():
         if not _can_restore():
             return jsonify({"status": "error", "message": "No autorizado para restaurar respaldos."}), 403
         data = request.get_json() or {}
-        filename = (data.get('filename') or '').strip()
+        filename = str(data.get('filename') or '').strip()
         if not filename:
             return jsonify({"status": "error", "message": "Debe seleccionar un respaldo para restaurar."}), 400
         result = model.ejecutar("restore_backup", filename)

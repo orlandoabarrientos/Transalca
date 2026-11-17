@@ -175,15 +175,15 @@ class VehicleLogModel(Connection):
             "proximo_mantenimiento, observaciones_bitacora) "
             "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
             (placa, servicio_mecanico_id,
-             (data.get('descripcion') or '').strip(),
+             str(data.get('descripcion') or '').strip(),
              data.get('kilometraje') or None,
-             (data.get('aceite_usado') or '').strip(),
-             (data.get('filtros_usados') or '').strip(),
-             (data.get('refrigerante_usado') or '').strip(),
-             (data.get('productos_usados') or '').strip(),
+             str(data.get('aceite_usado') or '').strip(),
+             str(data.get('filtros_usados') or '').strip(),
+             str(data.get('refrigerante_usado') or '').strip(),
+             str(data.get('productos_usados') or '').strip(),
              (data.get('cauchos_info') or data.get('cauchos_usados') or '').strip(),
-             (data.get('proximo_mantenimiento') or '').strip(),
-             (data.get('observaciones') or '').strip()))
+             str(data.get('proximo_mantenimiento') or '').strip(),
+             str(data.get('observaciones') or '').strip()))
 
     def _count_oil_changes(self, vid):
         result = self.fetch_one("transalca",

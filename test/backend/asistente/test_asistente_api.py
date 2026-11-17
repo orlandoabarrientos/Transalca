@@ -23,6 +23,5 @@ def test_feedback_cerrado_para_anonimos(anon):
     assert anon.post("/api/asistente/feedback", json={"case_id": "FB-" + "A" * 20, "rating": "good"}).status_code == 403
 
 
-@pytest.mark.xfail(strict=True, reason="BUG-IA-01: _metrics_allowed no reconoce la sesion real de un administrador y responde 403")
 def test_administrador_ve_las_metricas(admin):
     assert admin.get("/api/asistente/metrics").status_code == 200

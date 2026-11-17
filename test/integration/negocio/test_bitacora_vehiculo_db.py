@@ -57,8 +57,8 @@ class TestHistorial:
         assert _registro(cliente_a, "NOEXISTE9", cliente_a.info["cedula"]).status_code == 404
 
     @pytest.mark.parametrize("kilometraje", [
-        pytest.param("ciento mil", marks=pytest.mark.xfail(strict=True, reason="BUG-VLOG-01: el kilometraje no se valida; un texto falla en la base de datos y responde 500")),
-        pytest.param(-500, marks=pytest.mark.xfail(strict=True, reason="BUG-VLOG-01: el kilometraje no se valida; se guardan valores negativos")),
+        "ciento mil",
+        -500,
     ])
     def test_kilometraje_invalido_devuelve_400(self, cliente_a, vehiculo, kilometraje):
         response = _registro(cliente_a, vehiculo, cliente_a.info["cedula"], kilometraje=kilometraje)

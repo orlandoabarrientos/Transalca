@@ -237,7 +237,8 @@ function formatMoney(value) {
 
 function formatDate(value) {
     if (!value) return '-';
-    return new Date(value).toLocaleString('es-VE');
+    const parsed = typeof parseServerDate === 'function' ? parseServerDate(value) : new Date(value);
+    return parsed && !Number.isNaN(parsed.getTime()) ? parsed.toLocaleString('es-VE') : '';
 }
 
 function escapeHtml(text) {

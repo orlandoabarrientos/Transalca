@@ -46,6 +46,7 @@ class TestOrderModelHelpers:
         }
         if is_valid:
             with patch.object(OrderModel, "_ensure_client_exists", return_value=True), \
+                 patch.object(OrderModel, "_require_stock"), \
                  patch.object(OrderModel, "fetch_one", side_effect=[{"codigo": 10}, None]), \
                  patch.object(OrderModel, "insert", return_value=1):
                 res = model.ejecutar("add_to_cart", "V-12345678", data)
@@ -114,6 +115,7 @@ class TestOrderModelCartOperations:
     def test_add_to_cart_increments_existing_product(self, model):
         with patch.object(OrderModel, "update", return_value=1) as mock_update, \
              patch.object(OrderModel, "fetch_one") as mock_fetch_one, \
+             patch.object(OrderModel, "_require_stock") as mock_stock, \
              patch.object(OrderModel, "_ensure_client_exists", return_value=True):
             mock_fetch_one.side_effect = [
                 {"codigo": "PROD001"},
@@ -122,6 +124,37 @@ class TestOrderModelCartOperations:
             res = model.ejecutar("add_to_cart", "V-12345678", {"tipo": "producto", "item_id": "PROD001", "cantidad": 3})
             assert res == 1
             mock_update.assert_called_once()
+            mock_stock.assert_called_once_with("PROD001", 5)
+
+    @pytest.mark.parametrize("disponible, cantidad", [(0, 1), (4, 5)])
+    def test_add_to_cart_rejects_quantity_over_stock(self, model, disponible, cantidad):
+        with patch.object(OrderModel, "_ensure_client_exists", return_value=True), \
+             patch.object(OrderModel, "_available_stock", return_value=disponible), \
+             patch.object(OrderModel, "fetch_one", side_effect=[{"codigo": "PROD001"}, None]), \
+             patch.object(OrderModel, "insert") as mock_insert:
+            with pytest.raises(ValidationError) as exc_info:
+                model.ejecutar("add_to_cart", "V-12345678", {"tipo": "producto", "item_id": "PROD001", "cantidad": cantidad})
+            assert "cantidad" in exc_info.value.errors
+            mock_insert.assert_not_called()
+
+    def test_add_to_cart_zero_quantity_is_rejected(self, model):
+        with pytest.raises(ValidationError) as exc_info:
+            model.ejecutar("add_to_cart", "V-12345678", {"tipo": "producto", "item_id": "PROD001", "cantidad": 0})
+        assert "cantidad" in exc_info.value.errors
+
+    def test_resolve_order_branch_picks_a_branch_with_stock(self, model):
+        with patch.object(OrderModel, "fetch_all", return_value=[{"id_sucursal": 1}, {"id_sucursal": 2}]), \
+             patch.object(OrderModel, "_available_stock", side_effect=lambda codigo, sucursal=None: {1: 3, 2: 50}[sucursal]):
+            assert model.ejecutar("resolve_order_branch", None, {"PROD001": 10}) == 2
+
+    def test_resolve_order_branch_rejects_branch_without_stock(self, model):
+        with patch.object(OrderModel, "fetch_one", return_value={"id_sucursal": 1}), \
+             patch.object(OrderModel, "_available_stock", return_value=2):
+            with pytest.raises(ValueError):
+                model.ejecutar("resolve_order_branch", "1", {"PROD001": 10})
+
+    def test_resolve_order_branch_without_products_keeps_branch_optional(self, model):
+        assert model.ejecutar("resolve_order_branch", None, {}) is None
 
     def test_add_to_cart_service_new(self, model):
         with patch.object(OrderModel, "insert", return_value=12) as mock_insert, \
@@ -143,10 +176,13 @@ class TestOrderModelCartOperations:
             assert "no disponible" in str(exc_info.value).lower()
 
     def test_update_cart_quantity(self, model):
-        with patch.object(OrderModel, "update", return_value=1) as mock_update:
+        with patch.object(OrderModel, "update", return_value=1) as mock_update, \
+             patch.object(OrderModel, "fetch_one", return_value={"producto_codigo": "PROD001", "tipo_carrito": 0}), \
+             patch.object(OrderModel, "_require_stock") as mock_stock:
             result = model.ejecutar("update_cart_quantity", 1, 3)
             assert result == 1
             mock_update.assert_called_once()
+            mock_stock.assert_called_once_with("PROD001", 3)
 
     def test_update_cart_quantity_invalid_raises_error(self, model):
         with pytest.raises(ValidationError) as exc_info:
@@ -173,12 +209,13 @@ class TestOrderModelCartOperations:
 
 class TestOrderModelTransactionsAndOrders:
 
+    @patch.object(OrderModel, "_resolve_order_branch", return_value=1)
     @patch.object(OrderModel, "_supports_qr_order_relation", return_value=True)
     @patch.object(OrderModel, "_get_current_rate", return_value={"id": 1, "monto": 36.50})
     @patch.object(OrderModel, "_get_payment_method", return_value={"id": 1, "nombre": "pago_movil", "permite_credito": 0, "moneda": "usd"})
     @patch.object(OrderModel, "_get_cart")
     @patch.object(OrderModel, "_ensure_client_exists", return_value=True)
-    def test_create_sale_order_contado_usd_success(self, mock_ensure, mock_cart, mock_pay, mock_rate, mock_qr, model):
+    def test_create_sale_order_contado_usd_success(self, mock_ensure, mock_cart, mock_pay, mock_rate, mock_qr, mock_branch, model):
         mock_cart.return_value = [
             {"tipo": "producto", "producto_codigo": "PROD001", "cantidad": 2, "precio": 25.0},
             {"tipo": "servicio", "servicio_id": 5, "cantidad": 1, "precio": 50.0}
@@ -196,12 +233,13 @@ class TestOrderModelTransactionsAndOrders:
             mock_conn.commit.assert_called_once()
             mock_conn.rollback.assert_not_called()
 
+    @patch.object(OrderModel, "_resolve_order_branch", return_value=1)
     @patch.object(OrderModel, "_supports_qr_order_relation", return_value=False)
     @patch.object(OrderModel, "_get_current_rate", return_value={"id": 1, "monto": 36.50})
     @patch.object(OrderModel, "_get_payment_method", return_value={"id": 2, "nombre": "credito_30", "permite_credito": 1, "moneda": "usd"})
     @patch.object(OrderModel, "_get_cart")
     @patch.object(OrderModel, "_ensure_client_exists", return_value=True)
-    def test_create_sale_order_credito_juridico_success(self, mock_ensure, mock_cart, mock_pay, mock_rate, mock_qr, model):
+    def test_create_sale_order_credito_juridico_success(self, mock_ensure, mock_cart, mock_pay, mock_rate, mock_qr, mock_branch, model):
         mock_cart.return_value = [
             {"tipo": "producto", "producto_codigo": "PROD001", "cantidad": 10, "precio": 20.0}
         ]
@@ -216,10 +254,11 @@ class TestOrderModelTransactionsAndOrders:
             assert order_id == 201
             mock_conn.commit.assert_called_once()
 
+    @patch.object(OrderModel, "_resolve_order_branch", return_value=1)
     @patch.object(OrderModel, "_get_payment_method", return_value={"id": 2, "nombre": "credito_30", "permite_credito": 1, "moneda": "usd"})
     @patch.object(OrderModel, "_get_cart", return_value=[{"tipo": "producto", "producto_codigo": "PROD001", "cantidad": 1, "precio": 10.0}])
     @patch.object(OrderModel, "_ensure_client_exists", return_value=True)
-    def test_create_sale_order_credito_natural_raises_error_and_rollback(self, mock_ensure, mock_cart, mock_pay, model):
+    def test_create_sale_order_credito_natural_raises_error_and_rollback(self, mock_ensure, mock_cart, mock_pay, mock_branch, model):
         mock_conn = MagicMock()
         with patch.object(OrderModel, "con_transalca", return_value=mock_conn), \
              patch.object(OrderModel, "fetch_one", return_value={"tipo_cliente": "natural"}):

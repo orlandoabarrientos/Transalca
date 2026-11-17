@@ -95,8 +95,8 @@ class ClientModel(Connection):
 
     @staticmethod
     def _full_name(data):
-        nombre = (data.get('nombre') or '').strip()
-        apellido = (data.get('apellido') or '').strip()
+        nombre = str(data.get('nombre') or '').strip()
+        apellido = str(data.get('apellido') or '').strip()
         return (nombre + ' ' + apellido).strip() or nombre
 
     def _get_all(self, search=None, estado=None, tipo_cliente='persona'):

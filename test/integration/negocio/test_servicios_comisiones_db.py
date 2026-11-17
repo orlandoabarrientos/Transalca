@@ -116,7 +116,6 @@ class TestComisiones:
         assert float(_comision(db, aid)["porcentaje_comision"]) == 10.0
 
     @pytest.mark.parametrize("porcentaje", [-10, 150])
-    @pytest.mark.xfail(strict=True, reason="BUG-COM-01: el porcentaje de comision no se valida; se aceptan valores negativos o mayores a 100")
     def test_porcentaje_fuera_de_rango_devuelve_400(self, admin, db, vehiculo, porcentaje):
         aid = _asignar(admin, vehiculo)
         response = _completar(admin, aid, porcentaje_comision=porcentaje)
@@ -142,7 +141,6 @@ class TestRolMecanico:
         _completar(admin, ajena, porcentaje_comision=10)
         assert mecanico.get(f"/api/commissions/{ajena}").status_code == 403
 
-    @pytest.mark.xfail(strict=True, reason="BUG-AUTHZ-04: los permisos por modulo no se aplican; un mecanico (solo lectura en comisiones) cambia el porcentaje de su propia comision")
     def test_el_mecanico_no_puede_cambiar_porcentajes(self, admin, mecanico, vehiculo):
         aid = _asignar(admin, vehiculo)
         _completar(admin, aid, porcentaje_comision=10)
@@ -152,3 +150,50 @@ class TestRolMecanico:
     def test_un_cliente_no_ve_comisiones(self, cliente_a):
         assert cliente_a.get("/api/commissions/").status_code == 403
         assert cliente_a.get(f"/api/commissions/summary/{MECANICO}").status_code == 403
+
+
+class TestEliminacion:
+
+    def _existe(self, db, aid):
+        with db["transalca"].cursor() as cursor:
+            cursor.execute("SELECT COUNT(*) AS n FROM servicio_mecanico WHERE id_servicio_mecanico = %s", (aid,))
+            return cursor.fetchone()["n"] == 1
+
+    def test_eliminar_un_servicio_con_mecanico_y_comision_pendiente(self, admin, db, vehiculo):
+        aid = _asignar(admin, vehiculo, porcentaje_comision=20)
+        assert _comision(db, aid) is not None
+        response = admin.delete(f"/api/service-mechanics/{aid}")
+        assert response.status_code == 200, response.get_json()
+        assert not self._existe(db, aid)
+        assert _comision(db, aid) is None
+
+    def test_eliminar_un_servicio_sin_mecanico(self, admin, db, vehiculo):
+        aid = _asignar(admin, vehiculo, mecanico="")
+        assert admin.delete(f"/api/service-mechanics/{aid}").status_code == 200
+        assert not self._existe(db, aid)
+
+    def test_un_servicio_completado_no_se_elimina(self, admin, db, vehiculo):
+        aid = _asignar(admin, vehiculo)
+        assert _completar(admin, aid, porcentaje_comision=10).status_code == 200
+        response = admin.delete(f"/api/service-mechanics/{aid}")
+        assert response.status_code == 400
+        assert self._existe(db, aid)
+        assert float(_comision(db, aid)["porcentaje_comision"]) == 10.0
+
+    def test_eliminar_un_servicio_inexistente(self, admin):
+        assert admin.delete("/api/service-mechanics/99999999").status_code == 404
+
+    @pytest.mark.parametrize("porcentaje", [0, -5, 101, "mucho"])
+    def test_asignar_con_porcentaje_invalido_no_crea_el_registro(self, admin, db, vehiculo, porcentaje):
+        with db["transalca"].cursor() as cursor:
+            cursor.execute("SELECT COUNT(*) AS n FROM servicio_mecanico")
+            antes = cursor.fetchone()["n"]
+        response = admin.post("/api/service-mechanics/", json={
+            "servicio_id": SERVICIO, "mecanico_cedula": MECANICO, "cliente_cedula": vehiculo["cliente"],
+            "vehiculo_placa": vehiculo["placa"], "porcentaje_comision": porcentaje,
+        })
+        assert response.status_code == 400
+        assert "porcentaje_comision" in response.get_json()["errors"]
+        with db["transalca"].cursor() as cursor:
+            cursor.execute("SELECT COUNT(*) AS n FROM servicio_mecanico")
+            assert cursor.fetchone()["n"] == antes

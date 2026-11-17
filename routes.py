@@ -1,4 +1,4 @@
-from flask import send_from_directory, session, request, redirect, url_for
+from flask import abort, send_from_directory, session, request, redirect, url_for
 
 from controller.auth_controller import auth_bp
 from controller.user_controller import user_bp
@@ -37,11 +37,18 @@ from controller.purchase_order_controller import purchase_order_bp
 from controller.vehicle_log_controller import vehicle_log_bp
 from controller.modulo_controller import modulo_bp
 from componente_ia.api_asistente import asistente_bp
+from model.scoped import scoped
 from model.modulo_model import ModuloModel
 
 
 PUBLIC_CLIENT_PAGES = {'home', 'catalog'}
-_modulo_model = ModuloModel()
+COMPONENTE_IA_PUBLIC_ASSETS = {
+    'chat_widget.js',
+    'chat_widget.css',
+    'ia_learning_admin.js',
+    'ia_learning_admin.css',
+}
+_modulo_model = scoped(ModuloModel)
 
 BLUEPRINTS = (
     (auth_bp, '/auth'),
@@ -153,6 +160,8 @@ def register_page_routes(app):
 
     @app.route('/componente_ia/<path:filename>')
     def serve_componente_ia(filename):
+        if filename not in COMPONENTE_IA_PUBLIC_ASSETS:
+            abort(404)
         return send_from_directory('componente_ia', filename)
 
 

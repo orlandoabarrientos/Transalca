@@ -1,14 +1,16 @@
 from flask import Blueprint, request, jsonify, session
+from model.scoped import scoped
 from model.vehicle_model import VehicleModel
 from controller._guards import can_access_client, deny, is_client, is_employee, require_login
 from model.vehicle_title_ocr_model import OCRError, parse_vehicle_title_image
 from config.validation import ValidationError
+from config.uploads import EXTENSION_KINDS, content_kind
 import os
 import time
 from werkzeug.utils import secure_filename
 
 vehicle_bp = Blueprint('vehicle_bp', __name__)
-model = VehicleModel()
+model = scoped(VehicleModel)
 
 UPLOAD_FOLDER = 'public/assets/images'
 ALLOWED_EXT = {'png', 'jpg', 'jpeg', 'webp', 'jfif', 'bmp', 'gif', 'heic', 'heif'}
@@ -43,14 +45,15 @@ def _guess_ext_from_mime(mime):
     return mapping.get(m, '')
 
 
+ALLOWED_KINDS = tuple(sorted({EXTENSION_KINDS[ext] for ext in ALLOWED_EXT}))
+
+
 def allowed_file(file_obj):
     ext = _get_ext(file_obj.filename)
-    if ext in ALLOWED_EXT:
-        return True
     mime = (file_obj.mimetype or '').lower().strip()
-    if mime in ALLOWED_MIME:
-        return True
-    return False
+    if ext not in ALLOWED_EXT or mime not in ALLOWED_MIME:
+        return False
+    return content_kind(file_obj) in ALLOWED_KINDS
 
 
 def load_owned_vehicle(vid):
@@ -111,7 +114,7 @@ def create():
             return auth
         data = request.get_json() or {}
         clean = model.ejecutar("validate", data)
-        cliente_cedula = (data.get('cliente_cedula') or '').strip()
+        cliente_cedula = str(data.get('cliente_cedula') or '').strip()
         if not cliente_cedula:
             raise ValidationError({'cliente_cedula': 'No se pudo identificar el cliente.'})
         if not can_access_client(cliente_cedula):
@@ -156,10 +159,18 @@ def update_km(vid):
         _, error = load_owned_vehicle(vid)
         if error:
             return error
-        data = request.get_json()
+        data = request.get_json() or {}
         km = data.get('kilometraje')
-        if km is None:
+        if km is None or km == '':
             return jsonify({"status": "error", "message": "Kilometraje requerido"}), 400
+        try:
+            if isinstance(km, bool):
+                raise ValueError("km")
+            km = int(str(km).strip())
+        except (TypeError, ValueError):
+            return jsonify({"status": "error", "message": "El kilometraje debe ser un numero entero."}), 400
+        if km < 0 or km > 9999999:
+            return jsonify({"status": "error", "message": "El kilometraje debe estar entre 0 y 9999999."}), 400
         if not model.ejecutar("update_kilometraje", vid, km):
             return jsonify({"status": "error", "message": "Kilometraje no puede ser menor al actual"}), 400
         return jsonify({"status": "success", "message": "Kilometraje actualizado"})

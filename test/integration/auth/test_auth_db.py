@@ -97,7 +97,6 @@ class TestRegistro:
         assert body["errors"]
         assert _usuario(db, data["email"]) is None
 
-    @pytest.mark.xfail(strict=True, reason="BUG-API-01: un cuerpo que no es JSON hace fallar request.get_json() y el controlador responde 500 en vez de 400/415")
     def test_registro_con_cuerpo_no_json_devuelve_error_controlado(self, anon):
         response = anon.post("/auth/do_register", data="no json", content_type="text/plain")
         assert response.status_code in (400, 415)
@@ -200,7 +199,6 @@ class TestRecuperacion:
         response = anon.post("/auth/do_reset", json={"token": token, "password": "NuevaClave123!", "confirm_password": "NuevaClave123!"})
         assert response.status_code == 400
 
-    @pytest.mark.xfail(strict=True, reason="BUG-AUTH-01: /auth/do_recover responde 404 cuando el correo no existe y revela que cuentas estan registradas")
     def test_recuperacion_no_revela_si_el_correo_existe(self, anon):
         response = anon.post("/auth/do_recover", json={"email": f"nadie.{unique_suffix()}@transalca.test"})
         assert response.status_code == 200

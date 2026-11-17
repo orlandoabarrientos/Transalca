@@ -1,0 +1,16 @@
+[run]
+source =
+    app
+    routes
+    config
+    controller
+    model
+branch = True
+
+[report]
+skip_empty = True
+precision = 1
+
+[html]
+directory = htmlcov
+title = Cobertura Transalca

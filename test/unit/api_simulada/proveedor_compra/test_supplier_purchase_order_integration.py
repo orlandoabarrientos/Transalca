@@ -35,7 +35,6 @@ class TestSupplierPurchaseOrderIntegration:
         assert "total" in stats
         assert "pendientes" in stats
 
-    @pytest.mark.xfail(strict=True, reason="BUG-AUTHZ-04: los permisos por modulo no se aplican; un operador de solo lectura crea ordenes de compra")
     def test_operator_cannot_create_purchase_orders(self, operator_client):
         response = operator_client.post("/api/purchase-orders/", json={
             "proveedor_rif": "J-12345678-0",

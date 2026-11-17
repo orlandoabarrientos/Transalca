@@ -1,11 +1,33 @@
+import math
+
 from flask import Blueprint, request, jsonify
+from model.scoped import scoped
 from model.pricing_model import PricingModel
 from model.bcv_rate_model import get_bcv_rates, ScraperError
 from model.binance_rate_model import get_usdt_rate_ves
 from controller._guards import deny, is_employee, require_login
 
 pricing_bp = Blueprint('pricing_bp', __name__)
-model = PricingModel()
+model = scoped(PricingModel)
+
+RATE_TYPES = ('interna', 'bcv', 'usdt', 'eur')
+SETTING_KEYS = (
+    'margen_seguridad_pct', 'hora_congelamiento', 'banda_variacion_pct',
+    'tasa_referencia_activa', 'redondeo_bs', 'auto_update_enabled', 'update_schedule',
+)
+MAX_AMOUNT = 99999999.99
+
+
+def _positive_number(value):
+    if isinstance(value, bool) or isinstance(value, (list, dict)) or value is None:
+        return None
+    try:
+        number = float(str(value).strip().replace(',', '.'))
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(number) or number <= 0 or number > MAX_AMOUNT:
+        return None
+    return number
 
 
 @pricing_bp.route('/rates', methods=['GET'])
@@ -35,10 +57,17 @@ def save_manual_rate():
             return auth
         if not is_employee():
             return deny()
-        data = request.get_json()
-        if not data or not data.get('monto'):
+        data = request.get_json() or {}
+        if data.get('monto') in (None, '', 0):
             return jsonify({"status": "error", "message": "Monto requerido."}), 400
-        model.ejecutar("save_rate", data.get('tipo', 'interna'), float(data['monto']), data.get('fuente', 'Manual admin'))
+        monto = _positive_number(data.get('monto'))
+        if monto is None:
+            return jsonify({"status": "error", "message": "El monto debe ser un numero mayor a cero.", "errors": {"monto": "El monto debe ser un numero mayor a cero."}}), 400
+        tipo = str(data.get('tipo') or 'interna').strip().lower()
+        if tipo not in RATE_TYPES:
+            return jsonify({"status": "error", "message": "Tipo de tasa no valido.", "errors": {"tipo": "Tipo de tasa no valido."}}), 400
+        fuente = str(data.get('fuente') or 'Manual admin').strip()[:100] or 'Manual admin'
+        model.ejecutar("save_rate", tipo, monto, fuente)
         return jsonify({"status": "success", "message": "Tasa guardada correctamente."})
     except Exception as e:
         return jsonify({"status": "error", "message": "No se pudo completar la solicitud."}), 500
@@ -82,10 +111,12 @@ def scrape_rates():
 @pricing_bp.route('/calculate', methods=['POST'])
 def calculate_price():
     try:
-        data = request.get_json()
-        precio_usd = data.get('precio_usd')
-        if precio_usd is None:
+        data = request.get_json() or {}
+        if data.get('precio_usd') is None:
             return jsonify({"status": "error", "message": "Precio USD requerido."}), 400
+        precio_usd = _positive_number(data.get('precio_usd'))
+        if precio_usd is None:
+            return jsonify({"status": "error", "message": "El precio debe ser un numero mayor a cero.", "errors": {"precio_usd": "El precio debe ser un numero mayor a cero."}}), 400
         result = model.ejecutar("calculate_price_bs", precio_usd)
         if not result:
             return jsonify({"status": "error", "message": "Sin tasa disponible."}), 404
@@ -115,11 +146,25 @@ def update_settings():
             return auth
         if not is_employee():
             return deny()
-        data = request.get_json()
+        data = request.get_json() or {}
         if not data:
             return jsonify({"status": "error", "message": "Datos requeridos."}), 400
+        unknown = [k for k in data if k not in SETTING_KEYS]
+        if unknown:
+            return jsonify({"status": "error", "message": "Configuracion no valida.", "errors": {k: "Clave de configuracion no permitida." for k in unknown}}), 400
+        errors = {}
+        for k in ('margen_seguridad_pct', 'banda_variacion_pct', 'redondeo_bs'):
+            if k in data:
+                try:
+                    number = float(str(data[k]).strip().replace(',', '.'))
+                except (TypeError, ValueError):
+                    number = None
+                if number is None or not math.isfinite(number) or number < 0 or number > 100:
+                    errors[k] = "Debe ser un numero entre 0 y 100."
+        if errors:
+            return jsonify({"status": "error", "message": "Revise los campos marcados, hay datos no validos.", "errors": errors}), 400
         for k, v in data.items():
-            model.ejecutar("update_setting", k, str(v))
+            model.ejecutar("update_setting", k, str(v).strip()[:100])
         return jsonify({"status": "success", "message": "Configuracion modificada correctamente."})
     except Exception as e:
         return jsonify({"status": "error", "message": "No se pudo completar la solicitud."}), 500

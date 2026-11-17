@@ -3031,7 +3031,7 @@ def auth_client(client):
             "clientes": {"crear": 1, "leer": 1, "actualizar": 1, "eliminar": 1},
             "vehiculos": {"crear": 1, "leer": 1, "actualizar": 1, "eliminar": 1},
             "proveedores": {"crear": 1, "leer": 1, "actualizar": 1, "eliminar": 1},
-            "ordenes_compra": {"crear": 1, "leer": 1, "actualizar": 1, "eliminar": 1},
+            "orden_compra": {"crear": 1, "leer": 1, "actualizar": 1, "eliminar": 1},
             "tickets": {"crear": 1, "leer": 1, "actualizar": 1, "eliminar": 1},
             "notificaciones": {"crear": 1, "leer": 1, "actualizar": 1, "eliminar": 1},
         }
@@ -3051,7 +3051,7 @@ def operator_client(client):
             "roles": {"crear": 0, "leer": 1, "actualizar": 0, "eliminar": 0},
             "bitacora": {"crear": 0, "leer": 1, "actualizar": 0, "eliminar": 0},
             "proveedores": {"crear": 0, "leer": 1, "actualizar": 0, "eliminar": 0},
-            "ordenes_compra": {"crear": 0, "leer": 1, "actualizar": 0, "eliminar": 0},
+            "orden_compra": {"crear": 0, "leer": 1, "actualizar": 0, "eliminar": 0},
             "tickets": {"crear": 0, "leer": 1, "actualizar": 0, "eliminar": 0},
             "notificaciones": {"crear": 0, "leer": 1, "actualizar": 0, "eliminar": 0},
         }

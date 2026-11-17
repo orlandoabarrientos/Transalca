@@ -55,7 +55,7 @@ async function loadHelpProducts() {
         const items = Array.isArray(data.data) ? data.data : (data.data?.data || []);
         const select = $('#newTicketProduct');
         select.find('option:not(:first)').remove();
-        items.forEach(p => select.append(`<option value="${p.codigo}">${p.nombre} (${p.codigo})</option>`));
+        items.forEach(p => select.append(`<option value="${escapeHtml(p.codigo)}">${escapeHtml(p.nombre)} (${escapeHtml(p.codigo)})</option>`));
         helpState.productsLoaded = true;
     } catch (e) { }
 }
@@ -67,7 +67,7 @@ async function loadHelpServices() {
         const items = Array.isArray(data.data) ? data.data : [];
         const select = $('#newTicketService');
         select.find('option:not(:first)').remove();
-        items.forEach(s => select.append(`<option value="${s.id}">${s.nombre}</option>`));
+        items.forEach(s => select.append(`<option value="${escapeHtml(s.id)}">${escapeHtml(s.nombre)}</option>`));
         helpState.servicesLoaded = true;
     } catch (e) { }
 }
@@ -80,6 +80,7 @@ async function loadHelpVehicles() {
         helpState.vehicles = Array.isArray(data.data) ? data.data : [];
         const select = $('#newTicketVehicle');
         select.find('option:not(:first)').remove();
+        select.find('option:first').text(helpState.vehicles.length ? 'Seleccione su vehiculo' : 'No tiene vehiculos registrados');
         helpState.vehicles.forEach(v => {
             const label = `${v.placa || 'S/P'} - ${v.marca || ''} ${v.modelo || ''}`.trim();
             select.append(`<option value="${escapeHtml(v.placa || v.id || '')}">${escapeHtml(label)}</option>`);
@@ -89,7 +90,7 @@ async function loadHelpVehicles() {
 
 async function loadHelpTickets(silent = false) {
     try {
-        const res = await fetch('/api/tickets/', { credentials: 'same-origin' });
+        const res = await fetch('/api/tickets/?mine=1', { credentials: 'same-origin' });
         const data = await res.json();
         if (!res.ok || data.status !== 'success') {
             if (!silent) showToast(data.message || 'No se pudieron cargar los tickets', 'error');
@@ -240,6 +241,7 @@ async function createNewHelpTicket(event) {
     const tipo = $('#newTicketType').val() || 'general';
     if (tipo === 'vehiculo') {
         const vehiculoId = $('#newTicketVehicle').val();
+        if (!helpState.vehicles.length) { showToast('No tiene vehiculos registrados. Registre uno en Mi Perfil o elija otro tipo de reporte', 'warning'); return; }
         if (!vehiculoId) { showToast('Seleccione el vehiculo del reporte', 'error'); return; }
         payload.vehiculo_id = vehiculoId;
     } else if (tipo === 'producto') {
@@ -258,6 +260,10 @@ async function createNewHelpTicket(event) {
         showToast('Asunto y descripcion son requeridos', 'error');
         return;
     }
+    if (helpState.sending) return;
+    helpState.sending = true;
+    const submitBtn = $('#newTicketForm button[type="submit"]');
+    submitBtn.prop('disabled', true);
 
     try {
         const res = await fetch('/api/tickets/', {
@@ -266,7 +272,7 @@ async function createNewHelpTicket(event) {
             credentials: 'same-origin',
             body: JSON.stringify(payload)
         });
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
         if (!res.ok || data.status !== 'success') {
             showToast(data.message || 'No se pudo crear el ticket', 'error');
             return;
@@ -276,10 +282,14 @@ async function createNewHelpTicket(event) {
         $('#newTicketForm')[0].reset();
         $('#newTicketPriority').val('media');
         $('#newTicketType').val('general').trigger('change');
+        if (data.id) helpState.selectedTicketId = data.id;
         await loadHelpTickets(true);
-        if (data.id) await openHelpTicket(data.id, true);
+        document.getElementById('helpTicketDetail')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     } catch (e) {
         showToast('Error creando ticket', 'error');
+    } finally {
+        helpState.sending = false;
+        submitBtn.prop('disabled', false);
     }
 }
 
@@ -346,8 +356,8 @@ function helpEstadoBadge(value) {
 function helpFormatDate(value) {
     if (typeof formatDate === 'function') return formatDate(value);
     if (!value) return '';
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return escapeHtml(value);
+    const date = typeof parseServerDate === 'function' ? parseServerDate(value) : new Date(value);
+    if (!date || Number.isNaN(date.getTime())) return escapeHtml(value);
     return date.toLocaleString('es-VE', {
         day: '2-digit',
         month: '2-digit',

@@ -1,8 +1,11 @@
 from flask import Blueprint, request, jsonify, session
+from model.scoped import scoped
 from model.bitacora_model import BitacoraModel
 
 bitacora_bp = Blueprint('bitacora', __name__)
-model = BitacoraModel()
+model = scoped(BitacoraModel)
+
+MAX_PAGE_SIZE = 100
 
 
 def _request_limit(default=100, maximum=100):
@@ -18,12 +21,18 @@ def get_all():
     try:
         if 'user_id' not in session:
             return jsonify({"status": "error", "message": "No autorizado"}), 401
-        page = int(request.args.get('page', 1))
-        limit = int(request.args.get('limit', 50))
+        try:
+            page = int(request.args.get('page', 1))
+            limit = int(request.args.get('limit', 50))
+        except (TypeError, ValueError):
+            return jsonify({"status": "error", "message": "Los parametros de paginacion deben ser numericos."}), 400
+        if page < 1 or limit < 1:
+            return jsonify({"status": "error", "message": "Los parametros de paginacion deben ser mayores a cero."}), 400
+        limit = min(limit, MAX_PAGE_SIZE)
         offset = (page - 1) * limit
         logs = model.ejecutar("get_all", limit, offset)
         total = model.ejecutar("count_all")
-        return jsonify({"status": "success", "data": logs, "total": total, "page": page})
+        return jsonify({"status": "success", "data": logs, "total": total, "page": page, "limit": limit})
     except Exception as e:
         return jsonify({"status": "error", "message": "No se pudo completar la solicitud."}), 500
 
@@ -55,7 +64,7 @@ def search():
     try:
         if 'user_id' not in session:
             return jsonify({"status": "error", "message": "No autorizado"}), 401
-        query = request.args.get('q', '')
+        query = request.args.get('q', '')[:100]
         return jsonify({"status": "success", "data": model.ejecutar("search", query)})
     except Exception as e:
         return jsonify({"status": "error", "message": "No se pudo completar la solicitud."}), 500

@@ -34,7 +34,7 @@ function loadData() {
                     return `<tr class="fade-in-up">
                         <td>
                             <div class="d-flex align-items-center gap-4 py-2">
-                                <img src="/public/assets/profile_pics/${escapeHtml(m.foto_perfil || 'default.png')}" style="width: 96px; height: 120px;" class="rounded shadow-sm object-fit-cover border">
+                                <img src="/public/assets/profile_pics/${escapeHtml(m.foto_perfil || 'default.png')}" alt="" onerror="this.onerror=null;this.src='/public/assets/profile_pics/default.png'" style="width: 96px; height: 120px;" class="rounded shadow-sm object-fit-cover border">
                                 <div>
                                     <h6 class="mb-0 fw-bold">${escapeHtml(`${m.nombre || ''} ${m.apellido || ''}`.trim())}</h6>
                                     <small class="text-muted"><i class="bi bi-person-badge me-1"></i>${escapeHtml(m.cedula || '-')}</small>

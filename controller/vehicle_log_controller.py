@@ -1,11 +1,12 @@
 from flask import Blueprint, request, jsonify, session
+from model.scoped import scoped
 from model.vehicle_log_model import VehicleLogModel
 from model.vehicle_model import VehicleModel
 from controller._guards import can_access_client, deny, is_employee, require_login
 
 vehicle_log_bp = Blueprint('vehicle_log_bp', __name__)
-model = VehicleLogModel()
-vehicle_model = VehicleModel()
+model = scoped(VehicleLogModel)
+vehicle_model = scoped(VehicleModel)
 
 
 def load_vehicle(vid):
@@ -146,6 +147,19 @@ def create():
         data = request.get_json() or {}
         if not data.get('vehiculo_id') or not data.get('cliente_cedula'):
             return jsonify({"status": "error", "message": "Datos incompletos"}), 400
+        kilometraje = data.get('kilometraje')
+        if kilometraje in (None, ''):
+            data['kilometraje'] = None
+        else:
+            try:
+                if isinstance(kilometraje, bool):
+                    raise ValueError("kilometraje")
+                km = float(str(kilometraje).strip().replace(',', '.'))
+                if km != km or km in (float('inf'), float('-inf')) or km < 0 or km > 9999999 or km != int(km):
+                    raise ValueError("kilometraje")
+            except (TypeError, ValueError):
+                return jsonify({"status": "error", "message": "El kilometraje debe ser un numero entero entre 0 y 9999999.", "errors": {"kilometraje": "El kilometraje debe ser un numero entero entre 0 y 9999999."}}), 400
+            data['kilometraje'] = int(km)
         if not can_access_client(data.get('cliente_cedula')):
             return jsonify({"status": "error", "message": "No autorizado"}), 403
         vehicle, error = load_vehicle(data['vehiculo_id'])

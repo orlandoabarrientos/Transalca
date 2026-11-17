@@ -52,6 +52,8 @@ class TestInventoryModelValidationAndStockUpdates:
     def test_update_stock_validation(self, model, data, is_valid, expected_error_key):
         if is_valid:
             with patch.object(InventoryModel, "fetch_one", return_value={"producto_codigo": "PROD001"}), \
+                 patch.object(InventoryModel, "_product_exists", return_value=True), \
+                 patch.object(InventoryModel, "_sucursal_exists", return_value=True), \
                  patch.object(InventoryModel, "update", return_value=1), \
                  patch.object(InventoryModel, "_check_low_stock_and_notify", return_value=0):
                 res = model.ejecutar("update_stock", data)
@@ -63,6 +65,8 @@ class TestInventoryModelValidationAndStockUpdates:
 
     def test_update_stock_inserts_new_branch_record(self, model):
         with patch.object(InventoryModel, "fetch_one", return_value=None), \
+             patch.object(InventoryModel, "_product_exists", return_value=True), \
+             patch.object(InventoryModel, "_sucursal_exists", return_value=True), \
              patch.object(InventoryModel, "insert", return_value=1) as mock_insert, \
              patch.object(InventoryModel, "_check_low_stock_and_notify"):
             data = {"producto_codigo": "PROD001", "sucursal_id": 2, "stock": 15}
@@ -72,14 +76,34 @@ class TestInventoryModelValidationAndStockUpdates:
 
     def test_update_stock_without_sucursal(self, model):
         with patch.object(InventoryModel, "update", return_value=1) as mock_update, \
+             patch.object(InventoryModel, "_product_exists", return_value=True), \
              patch.object(InventoryModel, "_check_low_stock_and_notify"):
             data = {"producto_codigo": "PROD001", "stock": 25}
             res = model.ejecutar("update_stock", data)
             assert res == 1
             mock_update.assert_called_once()
 
+    def test_update_stock_rejects_unknown_product(self, model):
+        with patch.object(InventoryModel, "_product_exists", return_value=False), \
+             patch.object(InventoryModel, "update") as mock_update:
+            with pytest.raises(ValidationError) as exc_info:
+                model.ejecutar("update_stock", {"producto_codigo": "NO-EXISTE", "stock": 5})
+            assert "producto_codigo" in exc_info.value.errors
+            mock_update.assert_not_called()
+
+    def test_update_stock_rejects_unknown_branch(self, model):
+        with patch.object(InventoryModel, "_product_exists", return_value=True), \
+             patch.object(InventoryModel, "_sucursal_exists", return_value=False), \
+             patch.object(InventoryModel, "insert") as mock_insert:
+            with pytest.raises(ValidationError) as exc_info:
+                model.ejecutar("update_stock", {"producto_codigo": "PROD001", "sucursal_id": 99, "stock": 5})
+            assert "sucursal_id" in exc_info.value.errors
+            mock_insert.assert_not_called()
+
     def test_update_stock_handles_notification_exception(self, model):
         with patch.object(InventoryModel, "fetch_one", return_value={"producto_codigo": "PROD001"}), \
+             patch.object(InventoryModel, "_product_exists", return_value=True), \
+             patch.object(InventoryModel, "_sucursal_exists", return_value=True), \
              patch.object(InventoryModel, "update", return_value=1), \
              patch.object(InventoryModel, "_check_low_stock_and_notify", side_effect=Exception("Notification error")):
             data = {"producto_codigo": "PROD001", "sucursal_id": 1, "stock": 2}

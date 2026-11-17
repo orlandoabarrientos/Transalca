@@ -17,6 +17,9 @@ CREDENTIAL_PATTERN = r'^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#.])[A-Za-z\d
 TIPOS_USUARIO = ['cliente', 'empleado']
 
 
+SENSITIVE_USER_FIELDS = ('password_hash', 'password', 'token')
+
+
 class UserModel(Connection):
     def __init__(self):
         super().__init__()
@@ -118,7 +121,8 @@ class UserModel(Connection):
                 if not is_current_rol and not self._role_exists(clean['rol_id']):
                     errors['rol_id'] = SELECT_TAMPER_MESSAGE
         if require_password:
-            credential_value = data.get(CREDENTIAL_FIELD) or ''
+            credential_value = data.get(CREDENTIAL_FIELD)
+            credential_value = credential_value if isinstance(credential_value, str) else ''
             if not re.match(CREDENTIAL_PATTERN, credential_value):
                 errors[CREDENTIAL_FIELD] = 'La contrasena debe tener minimo 8 caracteres, una mayuscula, una minuscula, un numero y un caracter especial (@$!%*?&#.).'
             confirm_value = data.get('confirm_' + CREDENTIAL_FIELD)
@@ -129,19 +133,26 @@ class UserModel(Connection):
             raise ValidationError(errors)
         return clean
 
+    def _without_credentials(self, rows):
+        if rows is None:
+            return None
+        if isinstance(rows, dict):
+            return {k: v for k, v in rows.items() if k not in SENSITIVE_USER_FIELDS}
+        return [self._without_credentials(row) for row in rows]
+
     def _get_all(self, tipo=None):
         if tipo and tipo not in TIPOS_USUARIO:
             raise ValidationError({'tipo': SELECT_TAMPER_MESSAGE})
         if tipo:
-            return self.fetch_all("mantenimiento",
+            return self._without_credentials(self.fetch_all("mantenimiento",
                 "SELECT u.*, GROUP_CONCAT(r.nombre) as roles FROM usuarios u LEFT JOIN usuario_rol ur ON u.id = ur.usuario_id LEFT JOIN roles r ON ur.rol_id = r.id WHERE u.tipo = %s AND u.estado = 1 GROUP BY u.id ORDER BY u.id DESC",
-                (tipo,))
-        return self.fetch_all("mantenimiento",
-            "SELECT u.*, GROUP_CONCAT(r.nombre) as roles FROM usuarios u LEFT JOIN usuario_rol ur ON u.id = ur.usuario_id LEFT JOIN roles r ON ur.rol_id = r.id WHERE u.estado = 1 GROUP BY u.id ORDER BY u.id DESC")
+                (tipo,)))
+        return self._without_credentials(self.fetch_all("mantenimiento",
+            "SELECT u.*, GROUP_CONCAT(r.nombre) as roles FROM usuarios u LEFT JOIN usuario_rol ur ON u.id = ur.usuario_id LEFT JOIN roles r ON ur.rol_id = r.id WHERE u.estado = 1 GROUP BY u.id ORDER BY u.id DESC"))
 
     def _get_by_id(self, user_id):
-        return self.fetch_one("mantenimiento",
-            "SELECT * FROM usuarios WHERE id = %s", (user_id,))
+        return self._without_credentials(self.fetch_one("mantenimiento",
+            "SELECT * FROM usuarios WHERE id = %s", (user_id,)))
 
     def _create(self, data):
         clean = self._validate(data, require_password=True)
@@ -311,15 +322,15 @@ class UserModel(Connection):
 
     def _search(self, query):
         search = f"%{query}%"
-        return self.fetch_all("mantenimiento",
+        return self._without_credentials(self.fetch_all("mantenimiento",
             "SELECT * FROM usuarios WHERE nombre LIKE %s OR apellido LIKE %s OR cedula LIKE %s OR email LIKE %s",
-            (search, search, search, search))
+            (search, search, search, search)))
 
     def _get_by_cedula(self, cedula):
-        return self.fetch_one("mantenimiento", "SELECT * FROM usuarios WHERE cedula = %s", (cedula,))
+        return self._without_credentials(self.fetch_one("mantenimiento", "SELECT * FROM usuarios WHERE cedula = %s", (cedula,)))
 
     def _get_by_email(self, email):
-        return self.fetch_one("mantenimiento", "SELECT * FROM usuarios WHERE email = %s", (email,))
+        return self._without_credentials(self.fetch_one("mantenimiento", "SELECT * FROM usuarios WHERE email = %s", (email,)))
 
     def _reactivar(self, user_id, password_hash):
         return self.update("mantenimiento", "UPDATE usuarios SET password_hash = %s, estado = 1 WHERE id = %s", (password_hash, user_id))

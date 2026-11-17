@@ -399,7 +399,10 @@ class TestServiceMechanicModelDatabaseOperations:
         result = model.ejecutar("delete_assignment", 1)
 
         assert result == 1
-        mock_delete.assert_called_once()
+        sentencias = [llamada.args[1] for llamada in mock_delete.call_args_list]
+        assert len(sentencias) == 2
+        assert "comisiones_mecanico" in sentencias[0]
+        assert "servicio_mecanico WHERE id_servicio_mecanico" in sentencias[1]
 
     @patch.object(ServiceMechanicModel, "execute_query")
     def test_complete_service_sp(self, mock_execute, model):

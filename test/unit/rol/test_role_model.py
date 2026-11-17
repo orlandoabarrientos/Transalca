@@ -205,3 +205,31 @@ class TestRoleModelDatabaseOperations:
             model.ejecutar("accion_inexistente")
 
         assert "Accion no permitida" in str(exc_info.value)
+
+
+class TestPermisosMalFormados:
+
+    @pytest.mark.parametrize("permisos", [
+        "todo",
+        {"modulo": "usuarios"},
+        [{"crear": 1}],
+        [{"modulo": ""}],
+        [{"modulo": "usuarios; DROP TABLE permisos"}],
+        ["usuarios"],
+    ])
+    def test_no_se_borran_los_permisos_si_la_lista_es_invalida(self, model, permisos):
+        with patch.object(RoleModel, "delete") as mock_delete, patch.object(RoleModel, "insert") as mock_insert:
+            with pytest.raises(ValidationError):
+                model.ejecutar("save_all_permissions", 2, permisos)
+            mock_delete.assert_not_called()
+            mock_insert.assert_not_called()
+
+    def test_las_banderas_se_normalizan_y_los_duplicados_se_unifican(self, model):
+        normalizados = model.ejecutar("normalize_permissions", [
+            {"modulo": "usuarios", "crear": "1", "leer": True, "actualizar": "no", "eliminar": 7},
+            {"modulo": "usuarios", "crear": 0, "leer": 1, "actualizar": 1, "eliminar": 0},
+        ])
+        assert normalizados == [{"modulo": "usuarios", "crear": 0, "leer": 1, "actualizar": 1, "eliminar": 0}]
+
+    def test_sin_permisos_devuelve_lista_vacia(self, model):
+        assert model.ejecutar("normalize_permissions", None) == []

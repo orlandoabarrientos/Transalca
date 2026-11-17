@@ -1,10 +1,12 @@
+from config.validation import scalar_text
 from flask import Blueprint, request, jsonify, session
+from model.scoped import scoped
 from model.user_model import UserModel
 
 from config.validation import normalize_cedula, normalize_email, ValidationError
 
 user_bp = Blueprint('users', __name__)
-model = UserModel()
+model = scoped(UserModel)
 
 
 @user_bp.route('/', methods=['GET'])
@@ -23,15 +25,15 @@ def get_all():
 def check_unique():
     try:
         payload = request.get_json(silent=True) or {}
-        field = (payload.get('field') or '').strip()
+        field = str(payload.get('field') or '').strip()
         value = payload.get('value') or ''
-        exclude = payload.get('exclude') or None
+        exclude = scalar_text(payload.get('exclude'))
         errors = {}
         if field == 'email':
             email = normalize_email(errors, value)
             if errors:
                 return jsonify({"status": "error", "message": errors['email']}), 400
-            cedula_exclude = (payload.get('cedula') or '').strip()
+            cedula_exclude = str(payload.get('cedula') or '').strip()
             if exclude:
                 return jsonify({"status": "success", "exists": model.ejecutar("email_exists", email, exclude)})
             return jsonify({"status": "success", "exists": model.ejecutar("email_exists_globally", email, {"cliente_cedula": cedula_exclude})})
@@ -91,6 +93,10 @@ def delete(user_id):
     try:
         if 'user_id' not in session:
             return jsonify({"status": "error", "message": "No autorizado."}), 401
+        if not model.ejecutar("get_by_id", user_id):
+            return jsonify({"status": "error", "message": "Usuario no encontrado."}), 404
+        if user_id == session.get('user_id'):
+            return jsonify({"status": "error", "message": "No puede eliminar su propia cuenta."}), 400
         result = model.ejecutar("soft_delete", user_id)
         if result is False:
             return jsonify({"status": "error", "message": "No se puede eliminar al ultimo administrador."}), 400
@@ -107,6 +113,10 @@ def toggle_status(user_id):
             return jsonify({"status": "error", "message": "No autorizado."}), 401
         data = request.get_json() or {}
         estado = data.get('estado')
+        if not model.ejecutar("get_by_id", user_id):
+            return jsonify({"status": "error", "message": "Usuario no encontrado."}), 404
+        if user_id == session.get('user_id') and str(estado) == '0':
+            return jsonify({"status": "error", "message": "No puede desactivar su propia cuenta."}), 400
         model.ejecutar("update_status", user_id, estado)
         return jsonify({"status": "success", "message": "Usuario eliminado correctamente." if str(estado) == '0' else "Estado modificado correctamente."})
     except ValidationError as e:

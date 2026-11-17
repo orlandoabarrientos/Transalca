@@ -3,11 +3,12 @@ from flask import Blueprint, jsonify, request, session
 from controller._guards import deny, is_employee, require_login
 from config.validation import ValidationError
 
+from model.scoped import scoped
 from model.credit_model import CreditModel
 
 
 credit_bp = Blueprint('credit', __name__)
-model = CreditModel()
+model = scoped(CreditModel)
 
 
 @credit_bp.route('/', methods=['GET'])

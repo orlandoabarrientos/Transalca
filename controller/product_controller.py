@@ -1,13 +1,17 @@
 from flask import Blueprint, request, jsonify, session
+from model.scoped import scoped
 from model.product_model import ProductModel
 import os
 import time
 from werkzeug.utils import secure_filename
 
 from config.validation import SELECT_TAMPER_MESSAGE, ValidationError, optional_text
+from config.uploads import has_allowed_content
 
 product_bp = Blueprint('products', __name__)
-model = ProductModel()
+model = scoped(ProductModel)
+
+MAX_PER_PAGE = 100
 
 UPLOAD_FOLDER = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'public', 'assets', 'product_imgs')
 
@@ -20,6 +24,8 @@ def _save_image(file, codigo):
         return None, "Solo se permiten imagenes png, jpg, jpeg o webp."
     if file.mimetype not in {'image/png', 'image/jpeg', 'image/webp', 'image/jpg'}:
         return None, "El archivo no es una imagen valida."
+    if not has_allowed_content(file):
+        return None, "El contenido del archivo no corresponde a una imagen valida."
     file.seek(0, os.SEEK_END)
     size = file.tell()
     file.seek(0)
@@ -48,10 +54,14 @@ def get_all():
         if page_val is not None:
             try:
                 page = int(page_val)
-                per_page = int(request.args.get('per_page', 10))
             except (ValueError, TypeError):
                 page = 1
+            try:
+                per_page = int(request.args.get('per_page', 10))
+            except (ValueError, TypeError):
                 per_page = 10
+            page = max(1, page)
+            per_page = max(1, min(MAX_PER_PAGE, per_page))
             paginated = model.ejecutar("get_all_paginated", page, per_page, q if q else None)
             return jsonify({
                 "status": "success",
@@ -252,7 +262,7 @@ def toggle():
         if 'user_id' not in session:
             return jsonify({"status": "error", "message": "No autorizado"}), 401
         data = request.get_json() or {}
-        codigo = (data.get('codigo') or '').strip()
+        codigo = str(data.get('codigo') or '').strip()
         product = model.ejecutar("get_by_codigo", codigo)
         if not product:
             return jsonify({"status": "error", "message": "Producto no encontrado"}), 404

@@ -82,17 +82,19 @@ class PurchaseOrderModel(Connection):
 
     def _validate(self, data):
         errors = {}
-        proveedor_rif = (data.get('proveedor_rif') or '').strip()
+        proveedor_rif = str(data.get('proveedor_rif') or '').strip()
         if not proveedor_rif:
             errors['proveedor_rif'] = "El proveedor es obligatorio."
         if not data.get('sucursal_id'):
             errors['sucursal_id'] = "La sucursal destino es obligatoria."
         items = data.get('items') or []
-        if not items:
+        if not isinstance(items, list) or not all(isinstance(item, dict) for item in items):
+            errors['items'] = "El formato de los productos no es valido."
+        elif not items:
             errors['items'] = "Debe agregar al menos un producto."
         else:
             for idx, item in enumerate(items):
-                if not (item.get('producto_codigo') or '').strip():
+                if not str(item.get('producto_codigo') or '').strip():
                     errors[f'items_{idx}_code'] = "Codigo de producto obligatorio."
                 try:
                     if int(item.get('cantidad')) <= 0:

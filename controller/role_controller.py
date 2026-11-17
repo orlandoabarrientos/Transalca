@@ -1,10 +1,11 @@
 from flask import Blueprint, request, jsonify, session
+from model.scoped import scoped
 from model.role_model import RoleModel
 
 from config.validation import ValidationError
 
 role_bp = Blueprint('roles', __name__)
-model = RoleModel()
+model = scoped(RoleModel)
 
 
 
@@ -38,9 +39,10 @@ def create():
         if 'user_id' not in session:
             return jsonify({"status": "error", "message": "No autorizado"}), 401
         data = request.get_json() or {}
+        permisos = model.ejecutar("normalize_permissions", data.get('permisos'))
         role_id = model.ejecutar("create", data)
-        if data.get('permisos'):
-            model.ejecutar("save_all_permissions", role_id, data['permisos'])
+        if permisos:
+            model.ejecutar("save_all_permissions", role_id, permisos)
         return jsonify({"status": "success", "message": "Rol registrado correctamente", "id": role_id})
     except ValidationError as e:
         return jsonify({"status": "error", "message": e.message, "errors": e.errors}), 400
@@ -54,9 +56,10 @@ def update(role_id):
         if 'user_id' not in session:
             return jsonify({"status": "error", "message": "No autorizado"}), 401
         data = request.get_json() or {}
+        permisos = model.ejecutar("normalize_permissions", data.get('permisos'))
         model.ejecutar("update_role", role_id, data)
-        if data.get('permisos'):
-            model.ejecutar("save_all_permissions", role_id, data['permisos'])
+        if permisos:
+            model.ejecutar("save_all_permissions", role_id, permisos)
         return jsonify({"status": "success", "message": "Rol modificado correctamente"})
     except ValidationError as e:
         return jsonify({"status": "error", "message": e.message, "errors": e.errors}), 400
@@ -94,11 +97,13 @@ def save_permissions(role_id):
     try:
         if 'user_id' not in session:
             return jsonify({"status": "error", "message": "No autorizado"}), 401
-        data = request.get_json()
+        data = request.get_json() or {}
+        if not model.ejecutar("get_by_id", role_id):
+            return jsonify({"status": "error", "message": "Rol no encontrado"}), 404
         model.ejecutar("save_all_permissions", role_id, data.get('permisos', []))
-
-
         return jsonify({"status": "success", "message": "Permisos actualizados"})
+    except ValidationError as e:
+        return jsonify({"status": "error", "message": e.message, "errors": e.errors}), 400
     except Exception as e:
         return jsonify({"status": "error", "message": "No se pudo completar la solicitud."}), 500
 

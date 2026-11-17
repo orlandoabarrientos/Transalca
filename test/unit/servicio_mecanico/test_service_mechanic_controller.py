@@ -83,3 +83,14 @@ class TestServiceMechanicController:
         assert response.status_code == 200
         assert json_data["status"] == "success"
         mock_delete_assignment.assert_called_once()
+
+    @patch("model.service_mechanic_model.ServiceMechanicModel._delete_assignment")
+    @patch("model.service_mechanic_model.ServiceMechanicModel._get_by_id")
+    def test_delete_completed_assignment_is_rejected(self, mock_get_by_id, mock_delete_assignment, auth_client):
+        mock_get_by_id.return_value = {"id": 1, "servicio_nombre": "Alineación", "estado": "completado"}
+
+        response = auth_client.delete('/api/service-mechanics/1')
+
+        assert response.status_code == 400
+        assert response.get_json()["status"] == "error"
+        mock_delete_assignment.assert_not_called()

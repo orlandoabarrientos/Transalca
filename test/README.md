@@ -48,51 +48,38 @@ Las pruebas de integración, backend y humo necesitan MariaDB/MySQL (XAMPP). Las
 Variables opcionales: `TEST_DB_HOST`, `TEST_DB_PORT`, `TEST_DB_USER`, `TEST_DB_PASSWORD`,
 `TEST_DB_TRANSALCA`, `TEST_DB_MANTENIMIENTO` (deben terminar en `_test`) y `TEST_DB_KEEP=1`.
 
-Resultado de referencia: 2398 pasan y 140 xfail (40 bugs conocidos); cobertura 79 %.
+Resultado de referencia: 3246 pasan y 1 se omite (la colección Postman, si `newman` no está instalado); 0 fallan y 0 `xfail`.
 
-## Bugs conocidos (marcados con `xfail(strict=True)`)
+Ya no hay pruebas marcadas con `xfail`: los 40 bugs que estaban catalogados se corrigieron en el código
+de la aplicación y sus pruebas ahora verifican el comportamiento correcto.
 
-Si un bug se corrige, su prueba pasa y pytest la reporta como `XPASS(strict)`: hay que quitar la marca.
+## Bugs corregidos
 
-| ID | Gravedad | Descripción |
-|---|---|---|
-| BUG-AUTHZ-01 | Alta | 22 lecturas y 14 escrituras de administración solo exigen sesión; un cliente pasa el control de acceso |
-| BUG-AUTHZ-02 | Alta | Pagos: un cliente lista todos los comprobantes y puede aprobar pagos |
-| BUG-AUTHZ-03 | Alta | Respaldos: descargar y borrar solo exigen sesión |
-| BUG-AUTHZ-04 | Alta | Los permisos por módulo no se aplican: empleados sin el permiso (sin rol, vendedor, mecánico, operador) acceden igual; un mecánico cambia el porcentaje de su propia comisión |
-| BUG-USR-01 | Alta | Listado, detalle y búsqueda de usuarios devuelven `password_hash` |
-| BUG-EXP-01 | Alta | `/componente_ia/<ruta>` entrega código fuente y datos internos sin sesión |
-| BUG-QR-01 | Alta | Un cliente puede leer, borrar y generar la imagen de QR de otro cliente |
-| BUG-STK-01 | Alta | El carrito y el checkout no comprueban el stock disponible |
-| BUG-STK-02 | Alta | Aprobar un pago antes rechazado deja la orden aprobada sin descontar stock |
-| BUG-STK-03 | Alta | Una orden sin sucursal descuenta el producto en todas las sucursales al aprobarse |
-| BUG-COM-01 | Alta | Al completar un servicio, el porcentaje de comisión no se valida (negativos o >100) |
-| BUG-AUTH-01 | Media | `/auth/do_recover` revela si un correo está registrado |
-| BUG-AUTH-02 | Media | El parámetro `next` del login acepta `/\dominio` (redirección abierta) |
-| BUG-UPL-01 | Media | No se verifica el contenido de los archivos: un ejecutable con nombre y tipo de imagen se guarda |
-| BUG-UPL-02 | Media | El carnet del vehículo acepta el archivo si la extensión **o** el MIME parecen de imagen |
-| BUG-NET-01 | Media | Las tasas del BCV se consultan con `verify=False` (sin verificar TLS) |
-| BUG-PROMO-03 | Media | El frontend elimina promociones con `DELETE /api/promotions/<id>`, ruta inexistente (405) |
-| BUG-VLOG-01 | Media | El kilometraje de la bitácora no se valida (texto da 500, negativos se guardan) |
-| BUG-PRC-02 | Media | `/api/pricing/calculate` acepta precios negativos o cero |
-| BUG-PRC-03 | Media | `/api/pricing/rates/manual` no valida `monto` (texto da 500, negativos se guardan) |
-| BUG-IA-01 | Media | Las métricas del asistente leen claves de sesión que el login nunca crea |
-| BUG-IA-02 | Media | Las métricas del asistente quedan abiertas cuando `TESTING=True` |
-| BUG-CART-01 | Baja | `cantidad: 0` en el carrito se convierte en 1 sin error |
-| BUG-SRV-01 | Baja | `duracion_estimada: 0` en servicios se convierte en 60 sin error |
-| BUG-PROMO-01 | Baja | `puntos_requeridos: 0` se convierte en 1 sin error |
-| BUG-PROMO-02 | Baja | Asignar una tarjeta a una promoción inexistente responde 500 |
-| BUG-INV-01 | Baja | Ajustar stock de un producto inexistente responde 500 |
-| BUG-PM-01 | Baja | Una moneda no textual en métodos de pago responde 500 |
-| BUG-API-01 | Baja | Cuerpo no JSON, JSON malformado o mayor a 16 MB responde 500 en vez de 400/413/415 |
-| BUG-API-02 | Baja | Un JSON escalar (texto, número, booleano) en vez de objeto responde 500 |
-| BUG-API-03 | Baja | `/api/orders/cart/count` devuelve el conteo como texto |
-| BUG-HTTP-01 | Baja | Con el servidor de `app.py` la respuesta lleva dos cabeceras `Server` |
-| BUG-PRD-01 | Baja | `GET /api/products/?page<=0` o `per_page<0` responde 500 |
-| BUG-PRD-02 | Baja | `GET /api/products/` no limita `per_page` |
-| BUG-BIT-01 | Baja | `/api/bitacora/` no valida `page` (0 o texto responden 500) |
-| BUG-BIT-02 | Baja | `/api/bitacora/` no limita `limit` |
-| BUG-BAK-01 | Baja | Un nombre de respaldo inválido en la descarga responde 500 |
-| BUG-VAL-01 | Baja | `normalize_decimal("NaN")` lanza `InvalidOperation` |
-| BUG-VAL-02 | Baja | Un abono de crédito `"NaN"` responde 500 |
-| BUG-PRC-01 | Baja | `/api/pricing/calculate` con precio no numérico responde 500 |
+| ID | Corrección |
+|---|---|
+| BUG-AUTHZ-01..04 | Permisos por módulo aplicados a toda la API (`controller/_access.py`): clientes y empleados sin el permiso reciben 403; un mecánico ya no cambia su comisión |
+| BUG-USR-01 | Usuarios: listado, detalle y búsqueda ya no devuelven `password_hash` |
+| BUG-EXP-01 | `/componente_ia/` solo sirve los archivos del widget del asistente |
+| BUG-QR-01 | Un cliente solo lee, borra o genera la imagen de sus propios QR |
+| BUG-STK-01..03 | El carrito y el checkout verifican existencias; la orden se asigna a una sucursal con stock; aprobar un pago rechazado reabre la orden y descuenta |
+| BUG-COM-01 | El porcentaje de comisión se valida (mayor a 0 y máximo 100) |
+| BUG-AUTH-01, BUG-AUTH-02 | La recuperación de clave no revela si el correo existe; el parámetro `next` ya no permite `/\dominio` |
+| BUG-UPL-01, BUG-UPL-02 | Las subidas verifican la firma real del archivo y exigen extensión **y** tipo MIME de imagen |
+| BUG-NET-01 | Las tasas del BCV se consultan verificando TLS (la cadena incompleta del BCV se completa con su certificado emisor) |
+| BUG-PROMO-01..03, BUG-SRV-01, BUG-CART-01 | `0` ya no se sustituye en silencio; asignar tarjeta a una promoción inexistente da 400; existe `DELETE /api/promotions/<id>` |
+| BUG-VLOG-01, BUG-PRC-01..03, BUG-PM-01, BUG-INV-01, BUG-VAL-01..02 | Validación de kilometraje, precios, tasas, moneda, producto y sucursal del stock y valores `NaN` (400 en vez de 500) |
+| BUG-API-01..03, BUG-HTTP-01 | JSON malformado, escalar o mayor a 16 MB responde 400/413; el contador del carrito es numérico; una sola cabecera `Server` |
+| BUG-PRD-01..02, BUG-BIT-01..02, BUG-BAK-01 | Paginación acotada y validada; nombre de respaldo inválido da 400 |
+
+Correcciones adicionales encontradas durante la revisión, con pruebas de regresión:
+
+- Modelos compartidos entre hilos (prueba de carga de productos): cada hilo usa su propia instancia (`model/scoped.py`); `test/unit/core/test_modelos_por_hilo.py` lo verifica con 50 hilos.
+- Ayuda / tickets: el personal puede abrir conversaciones con soporte y "Mis conversaciones" solo lista las propias.
+- Servicio mecánico: eliminar un registro con comisión pendiente respondía 500.
+- Fechas: la API enviaba las horas con sufijo `GMT` y se mostraban 4 horas antes.
+- Páginas HTML revalidadas con 304 conservaban un `nonce` viejo y la CSP bloqueaba sus estilos.
+- Roles: guardar permisos borraba todos los del rol antes de validar la lista nueva.
+- Escáner: aprobar una validación de pago saltaba las reglas de stock de Pagos y no exigía el permiso de pagos.
+- Eliminar o cambiar el estado de marcas, categorías, empresas, sucursales, usuarios, mecánicos o tickets inexistentes respondía "correctamente"; ahora 404. Un usuario ya no puede eliminarse ni desactivarse a sí mismo.
+- Catálogo: los productos sin existencias se mostraban "Disponible"; ahora "Agotado" con el botón deshabilitado.
+- Valores no textuales (listas, objetos, números) en formularios JSON provocaban 500 en unos 70 puntos; verificado con 65 805 peticiones anómalas sin ningún 5xx.

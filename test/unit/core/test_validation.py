@@ -212,7 +212,6 @@ class TestNumeros:
         assert normalize_decimal(errors, "precio", valor, "El precio") is None
         assert "precio" in errors
 
-    @pytest.mark.xfail(strict=True, raises=InvalidOperation, reason="BUG-VAL-01: normalize_decimal('NaN') lanza InvalidOperation al comparar en vez de registrar un error de validacion")
     def test_decimal_nan_es_error_de_validacion(self):
         errors = {}
         assert normalize_decimal(errors, "precio", "NaN", "El precio") is None

@@ -1,5 +1,7 @@
 from flask import jsonify, session
 
+EMPLOYEE_TYPES = ('empleado', 'admin', 'vendedor', 'mecanico', 'soporte')
+
 
 def require_login():
     if 'user_id' not in session:
@@ -8,15 +10,15 @@ def require_login():
 
 
 def is_employee():
-    return session.get('user_tipo') in ('empleado', 'admin', 'vendedor', 'mecanico', 'soporte')
+    return session.get('user_tipo') in EMPLOYEE_TYPES
 
 
 def is_client():
     return session.get('user_tipo') == 'cliente'
 
 
-def can_access_client(cedula):
-    return is_employee() or (is_client() and session.get('user_cedula') == cedula)
+def is_own_cedula(cedula):
+    return bool(cedula) and session.get('user_cedula') == cedula
 
 
 def deny():
@@ -36,6 +38,31 @@ def has_module_permission(modulo, accion='leer'):
     return bool(perms.get(accion))
 
 
+def has_any_permission(*pairs):
+    if 'user_id' not in session:
+        return False
+    if is_admin():
+        return True
+    perms = session.get('permisos') or {}
+    return any(bool((perms.get(modulo) or {}).get(accion)) for modulo, accion in pairs)
+
+
+def staff_can(*pairs):
+    return is_employee() and has_any_permission(*pairs)
+
+
+def can_access_client(cedula, *pairs):
+    if is_client():
+        return is_own_cedula(cedula)
+    if not is_employee():
+        return False
+    if is_own_cedula(cedula):
+        return True
+    if pairs:
+        return has_any_permission(*pairs)
+    return True
+
+
 def require_module(modulo, accion='leer'):
     login = require_login()
     if login:
@@ -43,3 +70,9 @@ def require_module(modulo, accion='leer'):
     if not has_module_permission(modulo, accion):
         return deny()
     return None
+
+
+def json_body():
+    from flask import request
+    data = request.get_json(silent=True)
+    return data if isinstance(data, dict) else {}

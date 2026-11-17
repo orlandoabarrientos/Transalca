@@ -113,8 +113,9 @@ class TestCategoryController:
         assert json_data["status"] == "success"
         mock_update.assert_called_once()
 
+    @patch("model.category_model.CategoryModel._get_by_nombre", return_value={"nombre": "Suspension"})
     @patch("model.category_model.CategoryModel._soft_delete", return_value=1)
-    def test_delete_success(self, mock_soft_delete, auth_admin):
+    def test_delete_success(self, mock_soft_delete, mock_get, auth_admin):
         response = auth_admin.delete('/api/categories/delete', json={"nombre": "Suspension"})
         json_data = response.get_json()
 
@@ -122,11 +123,27 @@ class TestCategoryController:
         assert json_data["status"] == "success"
         mock_soft_delete.assert_called_once_with("Suspension")
 
+    @patch("model.category_model.CategoryModel._get_by_nombre", return_value={"nombre": "Suspension"})
     @patch("model.category_model.CategoryModel._toggle_estado", return_value=1)
-    def test_toggle_success(self, mock_toggle, auth_admin):
+    def test_toggle_success(self, mock_toggle, mock_get, auth_admin):
         response = auth_admin.put('/api/categories/toggle', json={"nombre": "Suspension"})
         json_data = response.get_json()
 
         assert response.status_code == 200
         assert json_data["status"] == "success"
         mock_toggle.assert_called_once_with("Suspension")
+
+
+class TestCategoriaInexistente:
+
+    @patch("model.category_model.CategoryModel._soft_delete")
+    @patch("model.category_model.CategoryModel._get_by_nombre", return_value=None)
+    def test_eliminar_categoria_inexistente_devuelve_404(self, mock_get, mock_delete, auth_admin):
+        assert auth_admin.delete('/api/categories/delete', json={"nombre": "No existe"}).status_code == 404
+        mock_delete.assert_not_called()
+
+    @patch("model.category_model.CategoryModel._soft_delete")
+    def test_eliminar_sin_nombre_devuelve_400(self, mock_delete, auth_admin):
+        assert auth_admin.delete('/api/categories/delete', json={}).status_code == 400
+        assert auth_admin.delete('/api/categories/delete').status_code == 400
+        mock_delete.assert_not_called()

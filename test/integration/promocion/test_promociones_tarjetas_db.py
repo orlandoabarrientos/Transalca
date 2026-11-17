@@ -44,8 +44,7 @@ class TestPromociones:
         ("nombre", ""), ("nombre", "ab"), ("tipo", "regalo"), ("tipo", ""),
         ("puntos_requeridos", -1), ("puntos_requeridos", "tres"), ("puntos_requeridos", 1000000),
         ("fecha_inicio", "23/10/2026"), ("fecha_fin", "mañana"),
-        pytest.param("puntos_requeridos", 0, marks=pytest.mark.xfail(
-            strict=True, reason="BUG-PROMO-01: puntos_requeridos 0 se convierte en 1 sin error (data.get(...) or 1)")),
+        ("puntos_requeridos", 0),
         ("fecha_fin", "2026-02-30"),
     ])
     def test_datos_invalidos_devuelven_400(self, admin, campo, valor):
@@ -110,7 +109,6 @@ class TestTarjetasDePuntos:
         response = admin.post("/api/promotions/assign-card", json={"cliente_cedula": "V-00000999", "promocion_id": promocion})
         assert response.status_code == 400
 
-    @pytest.mark.xfail(strict=True, reason="BUG-PROMO-02: assign-card no verifica que la promocion exista; la FK falla y responde 500")
     def test_asignar_a_promocion_inexistente(self, admin, cliente_a):
         response = admin.post("/api/promotions/assign-card", json={"cliente_cedula": cliente_a.info["cedula"], "promocion_id": 99999999})
         assert response.status_code == 400

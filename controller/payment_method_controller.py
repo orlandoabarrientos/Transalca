@@ -1,11 +1,12 @@
 from flask import Blueprint, jsonify, request, session
 from controller._guards import deny, is_employee, require_login
 
+from model.scoped import scoped
 from model.payment_method_model import PaymentMethodModel
 from config.validation import ValidationError
 
 payment_method_bp = Blueprint('payment_methods', __name__)
-model = PaymentMethodModel()
+model = scoped(PaymentMethodModel)
 
 
 @payment_method_bp.route('/', methods=['GET'])

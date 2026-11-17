@@ -1,13 +1,30 @@
+import math
+
 from flask import Blueprint, request, jsonify, session
+from model.scoped import scoped
 from model.service_mechanic_model import ServiceMechanicModel
 
 from model.commission_model import CommissionModel
 from config.validation import ValidationError
 
 service_mechanic_bp = Blueprint('service_mechanics', __name__)
-model = ServiceMechanicModel()
+model = scoped(ServiceMechanicModel)
 
-commission_model = CommissionModel()
+commission_model = scoped(CommissionModel)
+
+
+def _optional_percentage(value):
+    if value is None or value == '':
+        return None
+    if isinstance(value, bool):
+        raise ValidationError({'porcentaje_comision': 'El porcentaje de comision debe ser numerico.'})
+    try:
+        porcentaje = float(str(value).strip().replace(',', '.'))
+    except (TypeError, ValueError):
+        raise ValidationError({'porcentaje_comision': 'El porcentaje de comision debe ser numerico.'})
+    if not math.isfinite(porcentaje) or porcentaje <= 0 or porcentaje > 100:
+        raise ValidationError({'porcentaje_comision': 'El porcentaje de comision debe ser mayor a 0 y maximo 100.'})
+    return porcentaje
 
 
 @service_mechanic_bp.route('/', methods=['GET'])
@@ -35,13 +52,10 @@ def create():
         if 'user_id' not in session:
             return jsonify({"status": "error", "message": "No autorizado"}), 401
         payload = request.get_json() or {}
+        porcentaje = _optional_percentage(payload.get('porcentaje_comision'))
         aid = model.ejecutar("assign", payload)
-        porcentaje = payload.get('porcentaje_comision')
-        if porcentaje not in (None, '') and (payload.get('mecanico_cedula') or '').strip():
-            try:
-                commission_model.ejecutar("set_percentage", aid, float(porcentaje))
-            except (TypeError, ValueError):
-                pass
+        if porcentaje is not None and str(payload.get('mecanico_cedula') or '').strip():
+            commission_model.ejecutar("set_percentage", aid, porcentaje)
         return jsonify({"status": "success", "message": 'Servicio mecanico registrado correctamente', "id": aid})
     except ValidationError as e:
         return jsonify({"status": "error", "message": e.message, "errors": e.errors}), 400
@@ -78,14 +92,11 @@ def update_status(aid):
         if not model.ejecutar("get_by_id", aid):
             return jsonify({"status": "error", "message": "Asignacion no encontrada"}), 404
         data = request.get_json() or {}
+        completing = str(data.get('estado') or '').strip().lower() == 'completado'
+        porcentaje = _optional_percentage(data.get('porcentaje_comision')) if completing else None
         model.ejecutar("update_status", aid, data.get('estado'))
         commission_id = None
-        if (data.get('estado') or '').strip().lower() == 'completado':
-            porcentaje = data.get('porcentaje_comision')
-            try:
-                porcentaje = float(porcentaje) if porcentaje not in (None, '') else None
-            except (TypeError, ValueError):
-                porcentaje = None
+        if completing:
             commission_id = commission_model.ejecutar("create_from_service", aid, porcentaje)
         response = {"status": "success", "message": "Estado modificado correctamente"}
         if commission_id:
@@ -105,13 +116,10 @@ def update(aid):
         if not model.ejecutar("get_by_id", aid):
             return jsonify({"status": "error", "message": "Asignacion no encontrada"}), 404
         payload = request.get_json() or {}
+        porcentaje = _optional_percentage(payload.get('porcentaje_comision'))
         model.ejecutar("update_assignment", aid, payload)
-        porcentaje = payload.get('porcentaje_comision')
-        if porcentaje not in (None, '') and (payload.get('mecanico_cedula') or '').strip():
-            try:
-                commission_model.ejecutar("set_percentage", aid, float(porcentaje))
-            except (TypeError, ValueError):
-                pass
+        if porcentaje is not None and str(payload.get('mecanico_cedula') or '').strip():
+            commission_model.ejecutar("set_percentage", aid, porcentaje)
 
         return jsonify({"status": "success", "message": "Servicio mecanico modificado correctamente"})
     except ValidationError as e:
@@ -125,8 +133,11 @@ def delete(aid):
     try:
         if 'user_id' not in session:
             return jsonify({"status": "error", "message": "No autorizado"}), 401
-        if not model.ejecutar("get_by_id", aid):
+        item = model.ejecutar("get_by_id", aid)
+        if not item:
             return jsonify({"status": "error", "message": "Asignacion no encontrada"}), 404
+        if str(item.get('estado') or '').strip().lower() == 'completado':
+            return jsonify({"status": "error", "message": "No se puede eliminar un servicio completado porque ya genero la comision del mecanico. Si fue un error, cambie su estado a Cancelado."}), 400
         model.ejecutar("delete_assignment", aid)
 
         return jsonify({"status": "success", "message": "Servicio mecanico eliminado correctamente"})

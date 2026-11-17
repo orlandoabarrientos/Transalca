@@ -1,11 +1,12 @@
 from flask import Blueprint, request, jsonify, session
+from model.scoped import scoped
 from model.tasa_cambio_model import TasaCambioModel
 from config.validation import ValidationError
 
 from model.bcv_sync_model import sync_bcv_rate_if_needed
 
 tasa_bp = Blueprint('tasas', __name__)
-model = TasaCambioModel()
+model = scoped(TasaCambioModel)
 
 
 

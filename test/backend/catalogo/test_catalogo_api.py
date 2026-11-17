@@ -73,8 +73,7 @@ class TestServicios:
 
     @pytest.mark.parametrize("campo, valor", [
         ("precio", "0"), ("precio", "-5"), ("precio", "abc"), ("precio", "10.999"), ("precio", "100000000"),
-        pytest.param("duracion_estimada", 0, marks=pytest.mark.xfail(
-            strict=True, reason="BUG-SRV-01: duracion_estimada 0 se convierte en 60 sin error (data.get(...) or 60)")),
+        ("duracion_estimada", 0),
         ("duracion_estimada", -10), ("duracion_estimada", 1441), ("duracion_estimada", "rapido"),
         ("tipo", "inventado"), ("tipo", ""),
         ("sucursal_ids", ["uno"]),

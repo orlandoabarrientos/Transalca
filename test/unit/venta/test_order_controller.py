@@ -2,6 +2,7 @@ import io
 import pytest
 from unittest.mock import patch, MagicMock
 from config.validation import ValidationError
+from helpers.archivos import PNG_1X1
 
 
 @pytest.fixture
@@ -234,7 +235,7 @@ class TestOrderController:
     def test_checkout_success_with_receipt(self, mock_create, mock_valid_pay, auth_client_user, tmp_path):
         data = {
             "metodo_pago": "pago_movil",
-            "comprobante": (io.BytesIO(b"dummy image bytes"), "comprobante.png")
+            "comprobante": (io.BytesIO(PNG_1X1), "comprobante.png")
         }
         with patch("controller.order_controller.UPLOAD_FOLDER", str(tmp_path)):
             response = auth_client_user.post('/api/orders/checkout', data=data, content_type='multipart/form-data')

@@ -81,15 +81,53 @@ class TestPaymentModelDatabaseOperations:
         assert result is None
 
     @patch("model.order_model.OrderModel.ejecutar")
+    @patch.object(PaymentModel, "fetch_all")
     @patch.object(PaymentModel, "update")
     @patch.object(PaymentModel, "fetch_one")
-    def test_approve_payment_success(self, mock_fetch_one, mock_update, mock_order_ejecutar, model):
-        mock_fetch_one.return_value = {"id": 1, "orden_venta_id": 10, "estado": "pendiente"}
+    def test_approve_payment_success(self, mock_fetch_one, mock_update, mock_fetch_all, mock_order_ejecutar, model):
+        mock_fetch_one.side_effect = [
+            {"id": 1, "orden_venta_id": 10, "estado": "pendiente"},
+            {"id_orden_venta": 10, "estado": "pendiente", "sucursal_id": 1},
+        ]
+        mock_fetch_all.return_value = [{"producto_codigo": "PROD001", "cantidad": 2}]
+        mock_order_ejecutar.side_effect = lambda accion, *args: {
+            "product_quantities": {"PROD001": 2},
+            "resolve_order_branch": 1,
+            "activate_services_for_order": 0,
+        }[accion]
         mock_update.return_value = 1
 
         result = model.ejecutar("approve", 1, "V-10000000")
         assert result is True
         mock_update.assert_called_once()
+        assert "sp_aprobar_pago" in mock_update.call_args.args[1]
+
+    @patch.object(PaymentModel, "update")
+    @patch.object(PaymentModel, "fetch_one")
+    def test_approve_already_verified_payment_is_rejected(self, mock_fetch_one, mock_update, model):
+        mock_fetch_one.return_value = {"id": 1, "orden_venta_id": 10, "estado": "verificado"}
+        with pytest.raises(ValueError):
+            model.ejecutar("approve", 1, "V-10000000")
+        mock_update.assert_not_called()
+
+    @patch("model.order_model.OrderModel.ejecutar")
+    @patch.object(PaymentModel, "fetch_all", return_value=[])
+    @patch.object(PaymentModel, "update")
+    @patch.object(PaymentModel, "fetch_one")
+    def test_approve_rejected_payment_reopens_the_order_first(self, mock_fetch_one, mock_update, mock_fetch_all, mock_order_ejecutar, model):
+        mock_fetch_one.side_effect = [
+            {"id": 1, "orden_venta_id": 10, "estado": "rechazado"},
+            {"id_orden_venta": 10, "estado": "rechazada", "sucursal_id": 1},
+        ]
+        mock_order_ejecutar.side_effect = lambda accion, *args: {
+            "product_quantities": {},
+            "resolve_order_branch": 1,
+            "activate_services_for_order": 0,
+        }[accion]
+        assert model.ejecutar("approve", 1, "V-10000000") is True
+        sentencias = [llamada.args[1] for llamada in mock_update.call_args_list]
+        assert "estado = 'pendiente'" in sentencias[0]
+        assert "sp_aprobar_pago" in sentencias[1]
 
     @patch.object(PaymentModel, "fetch_one")
     def test_approve_payment_not_found_returns_false(self, mock_fetch_one, model):

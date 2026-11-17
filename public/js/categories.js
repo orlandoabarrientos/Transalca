@@ -101,7 +101,7 @@ function loadData() {
                 renderRow: (c) => {
                     const categoryImgUrl = c.imagen ? `/public/assets/images/${encodeURIComponent(c.imagen)}` : '/public/assets/images/product-default-parts.png';
                     return `<tr class="fade-in-up">
-                        <td><img src="${categoryImgUrl}" style="width: 40px; height: 40px; object-fit: cover; border-radius: 6px;" class="border shadow-sm"></td>
+                        <td><img src="${categoryImgUrl}" alt="" onerror="this.onerror=null;this.src='/public/assets/images/product-default-parts.png'" style="width: 40px; height: 40px; object-fit: cover; border-radius: 6px;" class="border shadow-sm"></td>
                         <td><strong>${escapeHtml(c.nombre)}</strong></td>
                         <td>${escapeHtml(c.descripcion || '-')}</td>
                         <td>${c.total_productos || 0}</td>

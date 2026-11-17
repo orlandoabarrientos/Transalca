@@ -121,13 +121,79 @@ class OrderModel(Connection):
     def _is_valid_payment_method(self, value):
         return self._get_payment_method(value) is not None
 
+    def _available_stock(self, producto_codigo, sucursal_id=None):
+        if sucursal_id:
+            row = self.fetch_one("transalca",
+                "SELECT COALESCE(SUM(stock), 0) AS total FROM stock WHERE producto_codigo = %s AND sucursal_id = %s",
+                (producto_codigo, sucursal_id))
+        else:
+            row = self.fetch_one("transalca",
+                "SELECT COALESCE(SUM(GREATEST(stock, 0)), 0) AS total FROM stock WHERE producto_codigo = %s",
+                (producto_codigo,))
+        return int((row or {}).get('total') or 0)
+
+    def _require_stock(self, producto_codigo, cantidad):
+        disponible = self._available_stock(producto_codigo)
+        if disponible <= 0:
+            mensaje = "Este producto no tiene existencias disponibles."
+            raise ValidationError({'cantidad': mensaje}, mensaje)
+        if cantidad > disponible:
+            mensaje = f"Solo hay {disponible} unidades disponibles de este producto."
+            raise ValidationError({'cantidad': mensaje}, mensaje)
+
+    def _product_quantities(self, cart_items):
+        cantidades = {}
+        for item in cart_items:
+            if item.get('tipo') == 'producto' and item.get('producto_codigo'):
+                codigo = item['producto_codigo']
+                cantidades[codigo] = cantidades.get(codigo, 0) + int(item.get('cantidad') or 0)
+        return cantidades
+
+    def _branch_can_fulfil(self, sucursal_id, cantidades):
+        for codigo, cantidad in cantidades.items():
+            if self._available_stock(codigo, sucursal_id) < cantidad:
+                return False
+        return True
+
+    def _resolve_order_branch(self, sucursal_id, cantidades):
+        if sucursal_id in (None, ''):
+            sucursal_id = None
+        else:
+            try:
+                sucursal_id = int(sucursal_id)
+            except (TypeError, ValueError):
+                raise ValueError("La sucursal seleccionada no es valida.")
+            branch = self.fetch_one("transalca",
+                "SELECT id_sucursal FROM sucursales WHERE id_sucursal = %s AND estado = 1", (sucursal_id,))
+            if not branch:
+                raise ValueError("La sucursal seleccionada no es valida.")
+        if not cantidades:
+            return sucursal_id
+        if sucursal_id:
+            if not self._branch_can_fulfil(sucursal_id, cantidades):
+                raise ValueError("No hay existencias suficientes en la sucursal seleccionada para completar la orden.")
+            return sucursal_id
+        branches = self.fetch_all("transalca",
+            "SELECT id_sucursal FROM sucursales WHERE estado = 1 ORDER BY id_sucursal")
+        for branch in branches:
+            if self._branch_can_fulfil(branch['id_sucursal'], cantidades):
+                return branch['id_sucursal']
+        raise ValueError("No hay existencias suficientes en una misma sucursal para completar la orden.")
+
     def _add_to_cart(self, cliente_cedula, data):
         errors = {}
         tipo = validate_choice(errors, 'tipo', data.get('tipo') or 'producto', TIPOS_ITEM)
-        cantidad = normalize_int(errors, 'cantidad', data.get('cantidad') or 1, 'La cantidad', min_value=1, max_value=999)
+        cantidad_raw = data.get('cantidad')
+        if cantidad_raw is None or cantidad_raw == '':
+            cantidad_raw = 1
+        cantidad = normalize_int(errors, 'cantidad', cantidad_raw, 'La cantidad', min_value=1, max_value=999)
         item_id = data.get('item_id')
-        if not item_id:
+        if isinstance(item_id, int) and not isinstance(item_id, bool):
+            item_id = str(item_id)
+        if not isinstance(item_id, str) or not item_id.strip():
             errors['item_id'] = 'Debe seleccionar un producto o servicio.'
+        else:
+            item_id = item_id.strip()
         if errors:
             raise ValidationError(errors)
 
@@ -141,6 +207,8 @@ class OrderModel(Connection):
             existing = self.fetch_one("transalca",
                 "SELECT id_carrito_compra AS id, cantidad_carrito AS cantidad FROM carrito_compra WHERE cliente_cedula = %s AND producto_codigo = %s AND tipo_carrito = 0",
                 (cliente_cedula, item_id))
+            en_carrito = int(existing['cantidad'] or 0) if existing else 0
+            self._require_stock(item_id, en_carrito + cantidad)
             if existing:
                 return self.update("transalca",
                     "UPDATE carrito_compra SET cantidad_carrito = cantidad_carrito + %s WHERE id_carrito_compra = %s", (cantidad, existing['id']))
@@ -165,6 +233,10 @@ class OrderModel(Connection):
         cantidad = normalize_int(errors, 'cantidad', cantidad, 'La cantidad', min_value=1, max_value=999)
         if errors:
             raise ValidationError(errors)
+        item = self.fetch_one("transalca",
+            "SELECT producto_codigo, tipo_carrito FROM carrito_compra WHERE id_carrito_compra = %s", (cart_id,))
+        if item and int(item.get('tipo_carrito') or 0) == 0 and item.get('producto_codigo'):
+            self._require_stock(item['producto_codigo'], cantidad)
         return self.update("transalca",
             "UPDATE carrito_compra SET cantidad_carrito = %s WHERE id_carrito_compra = %s", (cantidad, cart_id))
 
@@ -186,6 +258,7 @@ class OrderModel(Connection):
         if not cart_items:
             return None
 
+        sucursal_id = self._resolve_order_branch(sucursal_id, self._product_quantities(cart_items))
         qr_has_order_relation = self._supports_qr_order_relation()
 
         conn = self.con_transalca()
@@ -218,7 +291,7 @@ class OrderModel(Connection):
                 try:
                     from model.bcv_rate_model import get_bcv_rates
                     from model.binance_rate_model import get_usdt_rate_ves
-                    bcv_rate = float(get_bcv_rates(verify=False).get('usd', 0))
+                    bcv_rate = float(get_bcv_rates().get('usd', 0))
                     usdt_rate = float(get_usdt_rate_ves())
                     if bcv_rate > 0 and usdt_rate > 0:
                         factor_dolar = usdt_rate / bcv_rate
@@ -339,7 +412,7 @@ class OrderModel(Connection):
     def _get_cart_count(self, cliente_cedula):
         result = self.fetch_one("transalca",
             "SELECT COALESCE(SUM(cantidad_carrito), 0) as total FROM carrito_compra WHERE cliente_cedula = %s", (cliente_cedula,))
-        return result['total'] if result else 0
+        return int(result['total'] or 0) if result else 0
 
     def ejecutar(self, accion, *args, **kwargs):
         acciones = {
@@ -360,6 +433,9 @@ class OrderModel(Connection):
             "get_client_orders": self._get_client_orders,
             "get_order_detail": self._get_order_detail,
             "get_cart_count": self._get_cart_count,
+            "available_stock": self._available_stock,
+            "product_quantities": self._product_quantities,
+            "resolve_order_branch": self._resolve_order_branch,
         }
         if accion not in acciones:
             raise ValueError("Accion no permitida")

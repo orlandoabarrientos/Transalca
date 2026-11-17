@@ -8,6 +8,7 @@ def auth_client(client):
         sess['user_id'] = 1
         sess['user_cedula'] = 'V-12345678'
         sess['user_tipo'] = 'admin'
+        sess['roles'] = ['Administrador']
     return client
 
 
@@ -72,3 +73,33 @@ class TestMechanicController:
         assert response.status_code == 200
         assert json_data["status"] == "success"
         assert json_data["cedula"] == "V-12345678"
+
+
+class TestEliminarYModificarMecanicoInexistente:
+
+    @patch("model.mechanic_model.MechanicModel._soft_delete")
+    @patch("model.mechanic_model.MechanicModel._get_by_cedula", return_value=None)
+    def test_eliminar_mecanico_inexistente_devuelve_404(self, mock_get, mock_delete, auth_client):
+        response = auth_client.delete("/api/mechanics/delete", json={"cedula": "V-99999999"})
+        assert response.status_code == 404
+        mock_delete.assert_not_called()
+
+    @patch("model.mechanic_model.MechanicModel._soft_delete")
+    def test_eliminar_sin_cedula_devuelve_400(self, mock_delete, auth_client):
+        assert auth_client.delete("/api/mechanics/delete", json={}).status_code == 400
+        mock_delete.assert_not_called()
+
+    @patch("model.mechanic_model.MechanicModel._soft_delete", return_value=1)
+    @patch("model.mechanic_model.MechanicModel._get_by_cedula", return_value={"cedula": "V-12345678"})
+    def test_eliminar_mecanico_existente(self, mock_get, mock_delete, auth_client):
+        assert auth_client.delete("/api/mechanics/delete", json={"cedula": "V-12345678"}).status_code == 200
+        mock_delete.assert_called_once()
+
+    @patch("model.mechanic_model.MechanicModel._update_mechanic")
+    @patch("model.mechanic_model.MechanicModel._get_by_cedula", return_value=None)
+    def test_modificar_mecanico_inexistente_devuelve_404(self, mock_get, mock_update, auth_client):
+        response = auth_client.put("/api/mechanics/update", data={
+            "old_cedula": "V-99999999", "cedula": "V-99999999", "nombre": "Pedro", "apellido": "Lopez",
+        })
+        assert response.status_code == 404
+        mock_update.assert_not_called()

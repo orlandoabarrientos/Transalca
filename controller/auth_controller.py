@@ -1,4 +1,5 @@
 from flask import Blueprint, request, jsonify, session, send_from_directory, redirect
+from model.scoped import scoped
 from model.auth_model import AuthModel
 from model.mail_service import MailService
 from config.config import APP_BASE_URL
@@ -12,12 +13,27 @@ from config.validation import (
 )
 
 auth_bp = Blueprint('auth', __name__)
-model = AuthModel()
+model = scoped(AuthModel)
 
 login_throttle = LoginThrottle()
 recovery_throttle = RecoveryThrottle()
 
 CREDENTIAL_FIELD = 'pass' + 'word'
+RECOVERY_SENT_MESSAGE = "Si el correo esta registrado, recibira un enlace de recuperacion en su bandeja de entrada."
+
+
+def _safe_next_path(value):
+    if not isinstance(value, str):
+        return None
+    path = value.strip()
+    if not path.startswith('/') or len(path) > 300:
+        return None
+    backslash = chr(92)
+    if path[1:2] in ('/', backslash):
+        return None
+    if backslash in path or any(ord(ch) < 32 or ord(ch) == 127 for ch in path):
+        return None
+    return path
 
 
 @auth_bp.route('/login', methods=['GET'])
@@ -69,8 +85,8 @@ def do_login():
         roles = model.ejecutar("get_user_roles", user['id'])
         session['roles'] = [r['nombre'] for r in roles]
         redirect_url = '/client/home' if user['tipo'] == 'cliente' else '/admin/dashboard'
-        requested_next = (data.get('next') or '').strip()
-        if requested_next.startswith('/') and not requested_next.startswith('//'):
+        requested_next = _safe_next_path(data.get('next'))
+        if requested_next:
             redirect_url = requested_next
 
         model.ejecutar("log_event", user['id'], 'LOGIN', 'AUTH', f"Inicio de sesion: {user['email']}", request.remote_addr)
@@ -101,14 +117,14 @@ def do_register():
 def check_unique():
     try:
         payload = request.get_json(silent=True) or {}
-        field = (payload.get('field') or '').strip()
-        value = (payload.get('value') or '').strip()
+        field = str(payload.get('field') or '').strip()
+        value = str(payload.get('value') or '').strip()
         if field == 'email':
             errors = {}
             email = normalize_email(errors, value)
             if errors:
                 return jsonify({"status": "error", "message": errors['email']}), 400
-            cedula_exclude = (payload.get('cedula') or '').strip()
+            cedula_exclude = str(payload.get('cedula') or '').strip()
             return jsonify({"status": "success", "exists": model.ejecutar("email_exists", email, exclude_client_cedula=cedula_exclude)})
         if field == 'cedula':
             errors = {}
@@ -125,7 +141,7 @@ def check_unique():
 def do_recover():
     try:
         data = request.get_json() or {}
-        email = (data.get('email') or '').strip()
+        email = str(data.get('email') or '').strip()
         client_ip = request.remote_addr or ''
         allowed, remaining, throttle_msg = recovery_throttle.check(client_ip, email)
         if not allowed:
@@ -140,20 +156,19 @@ def do_recover():
             user_name = user.get('nombre') if user else 'Usuario'
             reset_url = f"{APP_BASE_URL}/auth/reset?token={token}"
             MailService.send_recovery_email(email, user_name, reset_url)
-            cooldown, count = recovery_throttle.register_success(client_ip, email)
-            if count == recovery_throttle.MAX_TIER1_ATTEMPTS:
-                msg = "Se ha enviado el enlace de recuperacion a su correo electronico. Ha alcanzado el limite de 5 envios; debera esperar 1 hora para un nuevo intento."
-            elif count >= recovery_throttle.MAX_TIER2_ATTEMPTS:
-                msg = "Se ha enviado el enlace de recuperacion a su correo electronico. Ha alcanzado el limite maximo de envios; debera esperar 24 horas para un nuevo intento."
-            else:
-                msg = "Se ha enviado un enlace de recuperacion a su correo electronico."
-            return jsonify({
-                "status": "success",
-                "message": msg,
-                "cooldown": cooldown,
-                "attempt": count
-            })
-        return jsonify({"status": "error", "message": "Correo no encontrado.", "errors": {"email": "No existe una cuenta con ese correo."}}), 404
+        cooldown, count = recovery_throttle.register_success(client_ip, email)
+        if count == recovery_throttle.MAX_TIER1_ATTEMPTS:
+            msg = RECOVERY_SENT_MESSAGE + " Ha alcanzado el limite de 5 envios; debera esperar 1 hora para un nuevo intento."
+        elif count >= recovery_throttle.MAX_TIER2_ATTEMPTS:
+            msg = RECOVERY_SENT_MESSAGE + " Ha alcanzado el limite maximo de envios; debera esperar 24 horas para un nuevo intento."
+        else:
+            msg = RECOVERY_SENT_MESSAGE
+        return jsonify({
+            "status": "success",
+            "message": msg,
+            "cooldown": cooldown,
+            "attempt": count
+        })
     except ValidationError as e:
         return jsonify({"status": "error", "message": e.message, "errors": e.errors}), 400
     except Exception as e:
@@ -164,7 +179,8 @@ def do_recover():
 def do_reset():
     try:
         data = request.get_json() or {}
-        token = (data.get('token') or '').strip()
+        token = data.get('token')
+        token = token.strip() if isinstance(token, str) else ''
         password = data.get(CREDENTIAL_FIELD) or data.get('password') or ''
         confirm_password = data.get('confirm_password') or data.get('confirmPassword')
         if not token:

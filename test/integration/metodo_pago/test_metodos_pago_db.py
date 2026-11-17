@@ -77,8 +77,7 @@ class TestValidaciones:
         ("nombre", ""), ("nombre", "ab"), ("nombre", "N" * 101), ("nombre", "<b>Zelle</b>"),
         ("datos_pago", ""), ("datos_pago", "D" * 81),
         ("moneda", "eur"), ("moneda", "bitcoin"),
-        pytest.param("moneda", 5, marks=pytest.mark.xfail(
-            strict=True, reason="BUG-PM-01: una moneda no textual hace fallar .strip() en el modelo y responde 500")),
+        ("moneda", 5),
     ])
     def test_datos_invalidos_devuelven_400(self, admin, campo, valor):
         response = admin.post("/api/payment-methods/", json=_datos(**{campo: valor}))

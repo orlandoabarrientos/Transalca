@@ -118,14 +118,12 @@ class TestArchivosPublicos:
         "/componente_ia/.env.example",
         "/componente_ia/data/business_knowledge.json",
     ])
-    @pytest.mark.xfail(strict=True, reason="BUG-EXP-01: /componente_ia/<path> sirve sin sesion codigo fuente y datos internos, no solo el widget")
     def test_no_expone_codigo_ni_datos_internos(self, client, ruta):
         assert client.get(ruta).status_code == 404
 
 
 class TestMetricasAsistente:
 
-    @pytest.mark.xfail(strict=True, reason="BUG-IA-01: _metrics_allowed lee claves de sesion ('rol', 'role'...) que el login nunca crea; un administrador real recibe 403")
     def test_administrador_logueado_puede_ver_metricas(self, client):
         with client.session_transaction() as s:
             s.update(user_id=1, user_tipo="admin", roles=["Administrador"])
@@ -134,7 +132,34 @@ class TestMetricasAsistente:
     def test_anonimo_no_ve_metricas(self, client):
         assert client.get("/api/asistente/metrics").status_code == 403
 
-    @pytest.mark.xfail(strict=True, reason="BUG-IA-02: _metrics_allowed concede acceso a cualquiera cuando app.config['TESTING'] es True")
     def test_modo_testing_no_abre_las_metricas(self, client):
         flask_app.config["TESTING"] = True
         assert client.get("/api/asistente/metrics").status_code == 403
+
+
+class TestPaginasHtmlSinCache:
+
+    @pytest.fixture
+    def cliente_logueado(self, client):
+        with client.session_transaction() as s:
+            s.update(user_id=9, user_tipo="cliente", user_cedula="V-9")
+        return client
+
+    @pytest.mark.parametrize("ruta", ["/scanner", "/client/help", "/auth/login"])
+    def test_las_paginas_no_se_guardan_en_cache(self, cliente_logueado, ruta):
+        response = cliente_logueado.get(ruta)
+        assert response.status_code == 200
+        assert "no-store" in response.headers["Cache-Control"]
+        assert "ETag" not in response.headers
+        assert "Last-Modified" not in response.headers
+
+    def test_una_peticion_condicional_recibe_la_pagina_con_el_nonce_vigente(self, cliente_logueado):
+        response = cliente_logueado.get("/scanner", headers={
+            "If-None-Match": '"cualquier-etag"',
+            "If-Modified-Since": "Wed, 21 Oct 2099 07:28:00 GMT",
+        })
+        assert response.status_code == 200
+        nonce = response.headers["Content-Security-Policy"].split("'nonce-")[1].split("'")[0]
+        body = response.get_data(as_text=True)
+        assert "<style" in body
+        assert body.count(f'nonce="{nonce}"') >= body.count("<style")

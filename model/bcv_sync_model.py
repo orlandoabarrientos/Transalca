@@ -52,7 +52,7 @@ def sync_bcv_rate_if_needed(force=False, now=None):
 
     from model.bcv_rate_model import get_bcv_rates
 
-    rates = get_bcv_rates(targets=['usd'], verify=False)
+    rates = get_bcv_rates(targets=['usd'])
     monto = float(rates.get('usd') or 0)
     if monto <= 0:
         raise ValueError("No se pudo obtener tasa BCV valida")

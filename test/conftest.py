@@ -20,6 +20,7 @@ LEVEL_BY_FOLDER = {
     TEST_DIR / "integration": "integration",
     TEST_DIR / "backend": "backend",
     TEST_DIR / "smoke": "smoke",
+    TEST_DIR / "interfaz": "interfaz",
 }
 
 TEST_DB_HOST = os.getenv("TEST_DB_HOST", "127.0.0.1")
@@ -47,6 +48,7 @@ MARCAS = {
     "integration": "prueba de integracion contra las bases de datos de prueba",
     "backend": "prueba de API por HTTP real contra un servidor de la app sobre las bases de prueba",
     "smoke": "prueba de humo rapida del sistema levantado (servicios, BD y flujos vitales)",
+    "interfaz": "prueba de interfaz en el navegador con Selenium WebDriver sobre las bases de prueba",
 }
 
 

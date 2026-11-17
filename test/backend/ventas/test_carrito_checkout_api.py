@@ -40,8 +40,7 @@ class TestCarrito:
 
     @pytest.mark.parametrize("payload, campo", [
         ({"cantidad": 1}, "item_id"),
-        pytest.param({"item_id": "X", "cantidad": 0}, "cantidad", marks=pytest.mark.xfail(
-            strict=True, reason="BUG-CART-01: cantidad 0 se convierte en 1 sin error (data.get('cantidad') or 1)")),
+        ({"item_id": "X", "cantidad": 0}, "cantidad"),
         ({"item_id": "X", "cantidad": -2}, "cantidad"),
         ({"item_id": "X", "cantidad": 1000}, "cantidad"),
         ({"item_id": "X", "cantidad": "muchos"}, "cantidad"),
@@ -67,7 +66,6 @@ class TestCarrito:
         item = _item_del_carrito(cliente_a, producto["codigo"])
         assert int(item.get("cantidad") or item.get("cantidad_carrito")) == 1
 
-    @pytest.mark.xfail(strict=True, reason="BUG-API-03: /api/orders/cart/count devuelve el conteo como texto (Decimal de SUM) en vez de numero")
     def test_contador_del_carrito_es_numerico(self, cliente_a, producto):
         cliente_a.post("/api/orders/cart/add", json={"item_id": producto["codigo"], "cantidad": 3})
         assert cliente_a.get("/api/orders/cart/count").json()["count"] == 3

@@ -125,8 +125,11 @@ class ServiceModel(Connection):
         clean['nombre'] = require_text(errors, 'nombre', data.get('nombre'), 'El nombre', min_len=3, max_len=200, allow_serial=False)
         clean['descripcion'] = optional_text(errors, 'descripcion', data.get('descripcion'), 'La descripcion', max_len=1000)
         clean['precio'] = normalize_decimal(errors, 'precio', data.get('precio'), 'El precio')
-        clean['duracion_estimada'] = normalize_int(errors, 'duracion_estimada', data.get('duracion_estimada') or 60, 'La duracion', min_value=1, max_value=1440)
-        tipo = (data.get('tipo') or '').strip().lower()
+        duracion = data.get('duracion_estimada')
+        if duracion is None or duracion == '':
+            duracion = 60
+        clean['duracion_estimada'] = normalize_int(errors, 'duracion_estimada', duracion, 'La duracion', min_value=1, max_value=1440)
+        tipo = str(data.get('tipo') or '').strip().lower()
         if not tipo:
             errors['tipo'] = 'El tipo de servicio es obligatorio.'
         elif tipo not in ('alineacion', 'rotacion', 'balanceo', 'cambio_aceite', 'general'):
@@ -140,9 +143,16 @@ class ServiceModel(Connection):
             raw_ids = [data.get('sucursal_id')] if data.get('sucursal_id') else []
         if isinstance(raw_ids, str):
             raw_ids = [v for v in raw_ids.split(',') if v]
+        elif isinstance(raw_ids, int) and not isinstance(raw_ids, bool):
+            raw_ids = [raw_ids]
+        elif not isinstance(raw_ids, (list, tuple)):
+            errors['sucursal_id'] = SELECT_TAMPER_MESSAGE
+            raw_ids = []
         clean['sucursal_ids'] = []
         for raw_id in raw_ids:
             try:
+                if isinstance(raw_id, (bool, float, list, dict)):
+                    raise ValueError("sucursal")
                 sucursal_id = int(raw_id)
             except (TypeError, ValueError):
                 errors['sucursal_id'] = SELECT_TAMPER_MESSAGE

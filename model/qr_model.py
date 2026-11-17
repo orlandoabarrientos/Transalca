@@ -85,7 +85,7 @@ class QRModel(Connection):
         return fields
 
     def _build_content(self, data, existing_content=None):
-        utility_type = (data.get('utilidad_tipo') or '').strip().lower()
+        utility_type = str(data.get('utilidad_tipo') or '').strip().lower()
         if not utility_type:
             return data.get('contenido', '')
 
@@ -110,18 +110,18 @@ class QRModel(Connection):
             'ttl_minutos': ttl_minutos,
             'expires_at': (now + timedelta(minutes=ttl_minutos)).isoformat(timespec='seconds'),
             'fulfilled_at': None,
-            'nota': (data.get('contenido') or '').strip()
+            'nota': str(data.get('contenido') or '').strip()
         })
         return json.dumps(payload, ensure_ascii=False)
 
     def _validate(self, data):
         errors = {}
-        tipo = (data.get('tipo') or '').strip().lower()
+        tipo = str(data.get('tipo') or '').strip().lower()
         if not tipo:
             errors['tipo'] = 'Seleccione un tipo de QR'
         elif tipo not in QR_TIPO_INT:
             errors['tipo'] = SELECT_TAMPER_MESSAGE
-        utilidad_tipo = (data.get('utilidad_tipo') or '').strip().lower()
+        utilidad_tipo = str(data.get('utilidad_tipo') or '').strip().lower()
         if not utilidad_tipo:
             errors['utilidad_tipo'] = 'La utilidad es obligatoria'
         elif utilidad_tipo == 'promocion' and not str(data.get('referencia_id') or '').strip():
@@ -131,8 +131,8 @@ class QRModel(Connection):
 
     def _create_qr(self, data):
         self._validate(data)
-        utilidad_tipo = (data.get('utilidad_tipo') or '').strip().lower()
-        utilidad = utilidad_tipo or (data.get('utilidad') or '').strip()
+        utilidad_tipo = str(data.get('utilidad_tipo') or '').strip().lower()
+        utilidad = utilidad_tipo or str(data.get('utilidad') or '').strip()
         contenido = self._build_content(data)
         fields = self._reference_fields(data)
         columns = self._columns()
@@ -175,8 +175,8 @@ class QRModel(Connection):
         self._validate(data)
         existing = self._get_by_id(qr_id)
         contenido = self._build_content(data, existing.get('contenido') if existing else None)
-        utilidad_tipo = (data.get('utilidad_tipo') or '').strip().lower()
-        utilidad = utilidad_tipo or (data.get('utilidad') or '').strip()
+        utilidad_tipo = str(data.get('utilidad_tipo') or '').strip().lower()
+        utilidad = utilidad_tipo or str(data.get('utilidad') or '').strip()
         fields = self._reference_fields(data)
         columns = self._columns()
         column_map = {'referencia_id': 'referencia_qr_code', 'promocion_id': 'promocion_id',

@@ -78,8 +78,9 @@ class TestCompanyController:
         assert json_data["status"] == "success"
         assert json_data["id"] == "J-123456789"
 
+    @patch("model.company_model.CompanyModel._get_by_rif", return_value={"rif": "J-123456789"})
     @patch("model.company_model.CompanyModel._soft_delete")
-    def test_delete_company_success(self, mock_soft_delete, auth_employee_client):
+    def test_delete_company_success(self, mock_soft_delete, mock_get, auth_employee_client):
         mock_soft_delete.return_value = 1
         response = auth_employee_client.put('/api/companies/J-123456789/toggle')
         json_data = response.get_json()
@@ -87,3 +88,12 @@ class TestCompanyController:
         assert response.status_code == 200
         assert json_data["status"] == "success"
         mock_soft_delete.assert_called_once()
+
+
+class TestEmpresaInexistente:
+
+    @patch("model.company_model.CompanyModel._soft_delete")
+    @patch("model.company_model.CompanyModel._get_by_rif", return_value=None)
+    def test_eliminar_empresa_inexistente_devuelve_404(self, mock_get, mock_delete, auth_employee_client):
+        assert auth_employee_client.put('/api/companies/J-000000000/toggle').status_code == 404
+        mock_delete.assert_not_called()

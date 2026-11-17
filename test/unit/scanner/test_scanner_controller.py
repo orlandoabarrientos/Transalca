@@ -82,17 +82,16 @@ class TestScannerController:
         assert json_data["status"] == "success"
 
     @patch("model.notification_model.NotificationModel.ejecutar")
-    @patch("model.order_model.OrderModel.ejecutar")
-    @patch("model.scanner_model.ScannerModel._set_comprobante_status")
-    @patch("model.scanner_model.ScannerModel._set_order_status")
+    @patch("model.payment_model.PaymentModel._approve", return_value=True)
+    @patch("model.payment_model.PaymentModel._get_by_id", return_value={"id": 100, "estado": "pendiente"})
     @patch("model.scanner_model.ScannerModel._order_client_cedula")
     @patch("model.scanner_model.ScannerModel._set_validation_status")
     @patch("model.scanner_model.ScannerModel._get_validation_by_id")
     def test_responder_validacion_aprobar_success(
-        self, mock_get_val, mock_set_val_status, mock_order_client, mock_set_order_status,
-        mock_set_comp_status, mock_order_model, mock_notif, auth_employee_client
+        self, mock_get_val, mock_set_val_status, mock_order_client, mock_get_comp,
+        mock_approve, mock_notif, auth_employee_client
     ):
-        mock_get_val.return_value = {"id": 1, "orden_venta_id": 10, "comprobante_pago_id": 100, "tipo": "validar_pago"}
+        mock_get_val.return_value = {"id": 1, "orden_venta_id": 10, "comprobante_pago_id": 100, "tipo": "validar_pago", "estado": "pendiente"}
         mock_order_client.return_value = {"cliente_cedula": "V-12345678"}
 
         response = auth_employee_client.post('/api/scanner/responder-validacion', json={
@@ -104,3 +103,56 @@ class TestScannerController:
         assert response.status_code == 200
         assert json_data["status"] == "success"
         assert "aprobada con exito" in json_data["message"].lower()
+
+    @patch("model.payment_model.PaymentModel._approve", return_value=True)
+    @patch("model.payment_model.PaymentModel._get_by_id", return_value={"id": 100, "estado": "pendiente"})
+    @patch("model.scanner_model.ScannerModel._order_client_cedula", return_value=None)
+    @patch("model.scanner_model.ScannerModel._set_validation_status")
+    @patch("model.scanner_model.ScannerModel._get_validation_by_id")
+    def test_aprobar_desde_el_escaner_usa_las_reglas_de_pagos(
+        self, mock_get_val, mock_set_val_status, mock_order_client, mock_get_comp, mock_approve, auth_employee_client
+    ):
+        mock_get_val.return_value = {"id": 1, "orden_venta_id": 10, "comprobante_pago_id": 100, "tipo": "validar_pago", "estado": "pendiente"}
+        response = auth_employee_client.post('/api/scanner/responder-validacion', json={"solicitud_id": 1, "respuesta": "aprobar"})
+        assert response.status_code == 200
+        mock_approve.assert_called_once()
+        assert mock_approve.call_args.args[0] == 100
+        mock_set_val_status.assert_called_once_with(1, 'aprobada')
+
+    @patch("model.payment_model.PaymentModel._approve", side_effect=ValueError("No hay existencias suficientes en una misma sucursal para completar la orden."))
+    @patch("model.payment_model.PaymentModel._get_by_id", return_value={"id": 100, "estado": "pendiente"})
+    @patch("model.scanner_model.ScannerModel._order_client_cedula", return_value=None)
+    @patch("model.scanner_model.ScannerModel._set_validation_status")
+    @patch("model.scanner_model.ScannerModel._get_validation_by_id")
+    def test_aprobar_sin_existencias_devuelve_400_y_no_cierra_la_solicitud(
+        self, mock_get_val, mock_set_val_status, mock_order_client, mock_get_comp, mock_approve, auth_employee_client
+    ):
+        mock_get_val.return_value = {"id": 1, "orden_venta_id": 10, "comprobante_pago_id": 100, "tipo": "validar_pago", "estado": "pendiente"}
+        response = auth_employee_client.post('/api/scanner/responder-validacion', json={"solicitud_id": 1, "respuesta": "aprobar"})
+        assert response.status_code == 400
+        assert "existencias" in response.get_json()["message"]
+        mock_set_val_status.assert_not_called()
+
+    @patch("model.scanner_model.ScannerModel._get_validation_by_id")
+    def test_una_solicitud_ya_respondida_no_se_procesa_otra_vez(self, mock_get_val, auth_employee_client):
+        mock_get_val.return_value = {"id": 1, "orden_venta_id": 10, "comprobante_pago_id": 100, "tipo": "validar_pago", "estado": "aprobada"}
+        response = auth_employee_client.post('/api/scanner/responder-validacion', json={"solicitud_id": 1, "respuesta": "rechazar"})
+        assert response.status_code == 400
+
+    @pytest.mark.parametrize("payload", [
+        {"solicitud_id": {"a": 1}, "respuesta": "aprobar"},
+        {"solicitud_id": 1, "respuesta": "quizas"},
+        {"solicitud_id": True, "respuesta": "aprobar"},
+    ])
+    def test_respuesta_con_datos_invalidos_devuelve_400(self, auth_employee_client, payload):
+        assert auth_employee_client.post('/api/scanner/responder-validacion', json=payload).status_code == 400
+
+    @pytest.mark.parametrize("raw", [1.5, True, ["x"], {"a": 1}])
+    def test_escanear_un_codigo_no_textual_devuelve_400(self, auth_employee_client, raw):
+        assert auth_employee_client.post('/api/scanner/scan', json={"raw": raw}).status_code == 400
+
+    def test_empleado_sin_permiso_de_pagos_no_ve_las_solicitudes(self, client):
+        with client.session_transaction() as sess:
+            sess.update(user_id=7, user_cedula="V-7", user_tipo="mecanico", roles=["Mecanico"], permisos={"servicios": {"leer": 1}})
+        assert client.get('/api/scanner/solicitudes-pendientes').status_code == 403
+        assert client.post('/api/scanner/responder-validacion', json={"solicitud_id": 1, "respuesta": "aprobar"}).status_code == 403

@@ -1,4 +1,8 @@
+import uuid
+
 import pytest
+
+from helpers.test_data import TEST_USERS
 
 
 def _crear_ticket(cliente, **overrides):
@@ -60,3 +64,59 @@ class TestTickets:
     def test_estado_invalido_devuelve_400(self, cliente_a, admin):
         tid = _ticket_id(_crear_ticket(cliente_a))
         assert admin.put(f"/api/tickets/{tid}/status", json={"estado": "inventado"}).status_code == 400
+
+
+class TestTicketsDelPersonal:
+
+    def test_un_empleado_abre_un_ticket_a_su_nombre_desde_ayuda(self, admin, db):
+        tid = _ticket_id(_crear_ticket(admin, asunto="Consulta del personal"))
+        with db["transalca"].cursor() as cursor:
+            cursor.execute("SELECT cliente_cedula FROM tickets_soporte WHERE id_ticket_soporte = %s", (tid,))
+            assert cursor.fetchone()["cliente_cedula"] == TEST_USERS["admin"]["cedula"]
+        assert admin.get(f"/api/tickets/{tid}").status_code == 200
+
+    def test_mis_conversaciones_solo_lista_las_propias(self, admin, cliente_a):
+        ajeno = _ticket_id(_crear_ticket(cliente_a))
+        propio = _ticket_id(_crear_ticket(admin, asunto="Ticket propio del administrador"))
+        ids_mios = [t["id"] for t in admin.get("/api/tickets/", query_string={"mine": 1}).get_json()["data"]]
+        assert propio in ids_mios and ajeno not in ids_mios
+        ids_todos = [t["id"] for t in admin.get("/api/tickets/").get_json()["data"]]
+        assert propio in ids_todos and ajeno in ids_todos
+
+    def test_un_empleado_sin_permiso_de_tickets_solo_ve_los_suyos(self, vendedor, cliente_a):
+        ajeno = _ticket_id(_crear_ticket(cliente_a))
+        propio = _ticket_id(_crear_ticket(vendedor, asunto="Consulta del vendedor"))
+        ids = [t["id"] for t in vendedor.get("/api/tickets/").get_json()["data"]]
+        assert propio in ids and ajeno not in ids
+        assert vendedor.get(f"/api/tickets/{ajeno}").status_code == 403
+        assert vendedor.post(f"/api/tickets/{ajeno}/reply", json={"mensaje": "hola"}).status_code == 403
+
+    def test_la_respuesta_del_dueno_se_marca_como_cliente_y_la_de_soporte_como_admin(self, admin, cliente_a, db):
+        tid = _ticket_id(_crear_ticket(cliente_a))
+        assert cliente_a.post(f"/api/tickets/{tid}/reply", json={"mensaje": "Sigo esperando"}).status_code == 201
+        assert admin.post(f"/api/tickets/{tid}/reply", json={"mensaje": "Ya lo revisamos"}).status_code == 201
+        with db["transalca"].cursor() as cursor:
+            cursor.execute("SELECT autor_tipo FROM ticket_respuestas WHERE ticket_id = %s ORDER BY id_ticket_respuesta", (tid,))
+            assert [fila["autor_tipo"] for fila in cursor.fetchall()] == ["cliente", "admin"]
+
+    def test_un_ticket_cerrado_no_admite_respuestas(self, admin, cliente_a):
+        tid = _ticket_id(_crear_ticket(cliente_a))
+        assert admin.put(f"/api/tickets/{tid}/status", json={"estado": "cerrado"}).status_code == 200
+        assert cliente_a.post(f"/api/tickets/{tid}/reply", json={"mensaje": "hola"}).status_code == 400
+
+    @pytest.mark.parametrize("mensaje", ["", "   ", None, 5, ["x"]])
+    def test_respuesta_invalida_devuelve_400(self, cliente_a, mensaje):
+        tid = _ticket_id(_crear_ticket(cliente_a))
+        assert cliente_a.post(f"/api/tickets/{tid}/reply", json={"mensaje": mensaje}).status_code == 400
+
+    def test_asunto_demasiado_largo_devuelve_400(self, cliente_a):
+        assert _crear_ticket(cliente_a, asunto="A" * 301).status_code == 400
+
+    def test_no_se_puede_referenciar_el_vehiculo_de_otro_cliente(self, cliente_a, cliente_b):
+        placa = "T" + uuid.uuid4().hex[:6].upper()
+        creado = cliente_b.post("/api/vehicles/", json={
+            "marca": "Ford", "modelo": "Ka", "anio": 2010, "placa": placa, "cliente_cedula": cliente_b.info["cedula"],
+        })
+        assert creado.status_code == 201
+        assert _crear_ticket(cliente_a, vehiculo_id=placa).status_code == 400
+        assert _crear_ticket(cliente_b, vehiculo_id=placa).status_code == 201

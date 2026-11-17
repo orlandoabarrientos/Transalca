@@ -6,8 +6,6 @@ import pytest
 from helpers.api_client import unique_letters
 from helpers.archivos import EJECUTABLE, PNG_1X1, SCRIPT_HTML, archivo, png
 
-BUG_UPL_01 = pytest.mark.xfail(strict=True, reason="BUG-UPL-01: no se verifica el contenido; un ejecutable con nombre y tipo de imagen se guarda como imagen")
-BUG_UPL_02 = pytest.mark.xfail(strict=True, reason="BUG-UPL-02: el carnet acepta el archivo si la extension O el tipo MIME parecen de imagen (deberian cumplirse ambos)")
 
 
 def _archivos(carpeta):
@@ -71,7 +69,6 @@ class TestFotoDePerfil:
         assert "/" not in nombre and "\\" not in nombre and ".." not in nombre
         assert _archivos(carpeta) == [nombre]
 
-    @BUG_UPL_01
     def test_ejecutable_disfrazado_de_imagen_se_rechaza(self, cliente_a, carpeta):
         response = _subir(cliente_a, "/api/profile/photo", "photo", archivo(EJECUTABLE, "foto.png", "image/png"))
         assert response.status_code == 400
@@ -100,9 +97,9 @@ class TestCarnetDelVehiculo:
         assert _archivos(carpeta) == []
 
     @pytest.mark.parametrize("contenido", [
-        pytest.param(archivo(EJECUTABLE, "programa.exe", "image/png"), marks=BUG_UPL_02),
-        pytest.param(archivo(EJECUTABLE, "carnet.png", "application/x-msdownload"), marks=BUG_UPL_02),
-        pytest.param(archivo(EJECUTABLE, "carnet.png", "image/png"), marks=BUG_UPL_01),
+        archivo(EJECUTABLE, "programa.exe", "image/png"),
+        archivo(EJECUTABLE, "carnet.png", "application/x-msdownload"),
+        archivo(EJECUTABLE, "carnet.png", "image/png"),
     ])
     def test_archivos_disfrazados_se_rechazan(self, cliente_a, carpeta, vehiculo, contenido):
         assert _subir(cliente_a, f"/api/vehicles/{vehiculo}/carnet", "imagen", contenido).status_code == 400

@@ -86,7 +86,8 @@ $(document).ready(function () {
         }
         function formatDateLocal(value) {
             if (!value) return '-';
-            return new Date(value).toLocaleString('es-VE');
+            var parsed = typeof parseServerDate === 'function' ? parseServerDate(value) : new Date(value);
+            return parsed ? parsed.toLocaleString('es-VE') : '';
         }
 
         let orderScannerInstance = null;

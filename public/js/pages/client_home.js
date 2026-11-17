@@ -20,7 +20,6 @@ $(document).ready(function () {
                     const safeName = escapeHtml(p.nombre || '');
                     const safeCategory = escapeHtml(p.categoria_nombre || p.categoria || '');
                     const safeBranch = escapeHtml(p.sucursal_nombre || '');
-                    const cartCode = encodeURIComponent(String(p.codigo || ''));
                     const img = buildProductImageHtml(p, p.nombre || 'Producto');
                     el.innerHTML += `<div class="col-6 col-md-4 col-lg-3"><div class="product-card">
                 <div class="product-img">${img}</div>
@@ -30,7 +29,7 @@ $(document).ready(function () {
                 <div class="product-price" data-usd-price="${p.precio}">${formatUsdBs(p.precio)}</div>
                     ${safeBranch ? `<div class="product-branch"><i class="bi bi-geo-alt"></i>${safeBranch}</div>` : ''}
                 </div>
-                <button class="btn-add-cart" onclick="addToCart(decodeURIComponent('${cartCode}'))"><i class="bi bi-cart-plus me-1"></i>Agregar al Carrito</button>
+                ${buildAddToCartButton(p, 'Agregar al Carrito')}
             </div></div>`;
                 });
                 if (!res.data?.length) el.innerHTML = '<div class="col-12"><div class="empty-state"><i class="bi bi-box-seam"></i><p>Proximamente productos disponibles</p></div></div>';

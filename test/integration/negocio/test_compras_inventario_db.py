@@ -136,7 +136,6 @@ class TestAjusteDeInventario:
         assert response.status_code == 400
         assert "producto_codigo" in response.get_json()["errors"]
 
-    @pytest.mark.xfail(strict=True, reason="BUG-INV-01: update-stock no verifica que el producto exista; la FK falla al insertar y responde 500")
     def test_producto_inexistente_devuelve_400(self, admin):
         response = admin.put("/api/inventory/update-stock", json={"producto_codigo": "NO-EXISTE", "sucursal_id": 1, "stock": 5})
         assert response.status_code in (400, 404)

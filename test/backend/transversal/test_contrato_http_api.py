@@ -4,7 +4,6 @@ import pytest
 
 from app import PUBLIC_API_PREFIXES, app as flask_app
 
-BUG_API_02 = pytest.mark.xfail(strict=True, reason="BUG-API-02: los controladores asumen que el JSON es un objeto; un JSON escalar (texto, numero, booleano) provoca 500")
 
 SECURITY_HEADERS = {
     "X-Frame-Options": "DENY",
@@ -74,7 +73,6 @@ class TestCabeceras:
         assert "Python" not in response.headers.get("Server", "")
         assert "no-store" in response.headers["Cache-Control"]
 
-    @pytest.mark.xfail(strict=True, reason="BUG-HTTP-01: con el servidor de app.py la respuesta lleva dos cabeceras Server (werkzeug + after_request)")
     def test_una_sola_cabecera_server(self, anon):
         assert anon.get("/auth/login").headers["Server"] == "Transalca"
 
@@ -109,17 +107,14 @@ class TestErrores:
         assert response.status_code == 405
         assert response.json()["status"] == "error"
 
-    @pytest.mark.xfail(strict=True, reason="BUG-API-01: el 413 de Werkzeug por cuerpo mayor a 16 MB se captura con except Exception y responde 500")
     def test_cuerpo_mayor_a_16mb_es_rechazado(self, admin):
         response = admin.post("/api/brands/", data=b"x" * (16 * 1024 * 1024 + 1), headers={"Content-Type": "application/json"})
         assert response.status_code == 413
 
-    @pytest.mark.xfail(strict=True, reason="BUG-API-01: un JSON malformado hace fallar request.get_json() y el controlador responde 500 en vez de 400")
     def test_json_malformado_devuelve_400(self, admin):
         response = admin.post("/api/brands/", data='{"nombre": ', headers={"Content-Type": "application/json"})
         assert response.status_code == 400
 
-    @pytest.mark.xfail(strict=True, reason="BUG-API-01: un Content-Type distinto de JSON hace responder 500 al login en vez de 400/415")
     def test_login_con_content_type_incorrecto_devuelve_4xx(self, anon):
         response = anon.post("/auth/do_login", data="email=a@b.com", headers={"Content-Type": "application/x-www-form-urlencoded"})
         assert response.status_code in (400, 415)
@@ -128,9 +123,9 @@ class TestErrores:
         "[]",
         "null",
         "{}",
-        pytest.param('"texto"', marks=BUG_API_02),
-        pytest.param("123", marks=BUG_API_02),
-        pytest.param("true", marks=BUG_API_02),
+        '"texto"',
+        "123",
+        "true",
     ])
     def test_cuerpo_json_que_no_es_objeto_no_rompe_el_login(self, anon, cuerpo):
         response = anon.post("/auth/do_login", data=cuerpo, headers={"Content-Type": "application/json"})

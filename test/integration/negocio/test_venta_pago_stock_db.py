@@ -109,7 +109,6 @@ class TestCompraYAprobacion:
         admin.post(f"/api/payments/{comprobante}/reject", json={"observaciones": "Pago revertido por el banco"})
         assert _stock(db, producto, 1) == 100
 
-    @pytest.mark.xfail(strict=True, reason="BUG-STK-02: aprobar un pago ya rechazado deja la orden 'aprobada' sin descontar stock (el trigger solo descuenta desde pendiente/procesando)")
     def test_aprobar_un_pago_rechazado_no_deja_la_orden_aprobada_sin_descontar(self, cliente_a, admin, db, producto, uploads):
         orden, comprobante = _orden_y_comprobante(db, _comprar(cliente_a, producto, 3))
         admin.post(f"/api/payments/{comprobante}/reject", json={"observaciones": "Comprobante ilegible"})
@@ -120,13 +119,11 @@ class TestCompraYAprobacion:
 
 class TestReglasDeStock:
 
-    @pytest.mark.xfail(strict=True, reason="BUG-STK-01: el carrito y el checkout no comprueban el stock disponible; se puede comprar mas de lo que existe")
     def test_no_se_puede_comprar_mas_de_lo_disponible(self, cliente_a, db, producto, uploads):
         cliente_a.post("/api/orders/cart/add", json={"item_id": producto, "cantidad": 150})
         response = cliente_a.post("/api/orders/checkout", data={"metodo_pago": "efectivo", "sucursal_id": "1"})
         assert response.status_code == 400
 
-    @pytest.mark.xfail(strict=True, reason="BUG-STK-03: si la orden no tiene sucursal, al aprobarla el trigger descuenta el producto en todas las sucursales")
     def test_orden_sin_sucursal_descuenta_una_sola_vez(self, cliente_a, admin, db, producto, uploads):
         _, comprobante = _orden_y_comprobante(db, _comprar(cliente_a, producto, 10, sucursal=None))
         admin.post(f"/api/payments/{comprobante}/approve")

@@ -1,10 +1,11 @@
 from flask import Blueprint, request, jsonify, session
+from model.scoped import scoped
 from model.inventory_model import InventoryModel
 
 from config.validation import ValidationError
 
 inventory_bp = Blueprint('inventory', __name__)
-model = InventoryModel()
+model = scoped(InventoryModel)
 
 
 

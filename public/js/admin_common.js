@@ -2221,9 +2221,30 @@ function formatCurrency(amount) {
     return parseFloat(amount || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
+function parseServerDate(value) {
+    if (!value) return null;
+    if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
+    const text = String(value).trim();
+    const local = text.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?)?$/);
+    if (local) {
+        return new Date(Number(local[1]), Number(local[2]) - 1, Number(local[3]), Number(local[4] || 0), Number(local[5] || 0), Number(local[6] || 0));
+    }
+    const parsed = new Date(text);
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
+function isDateOnlyValue(value) {
+    return /^\d{4}-\d{2}-\d{2}$/.test(String(value || '').trim());
+}
+
 function formatDate(dateStr) {
     if (!dateStr) return 'N/A';
-    return new Date(dateStr).toLocaleDateString('es-VE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const parsed = parseServerDate(dateStr);
+    if (!parsed) return escapeHtml(String(dateStr));
+    if (isDateOnlyValue(dateStr)) {
+        return parsed.toLocaleDateString('es-VE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    }
+    return parsed.toLocaleDateString('es-VE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
 function statusBadge(estado) {
@@ -2608,14 +2629,27 @@ async function markAllRead() {
     } catch (e) { }
 }
 
+const SHOWN_VALIDATIONS_KEY = 'transalca_shown_validation_requests';
 const shownValidationRequestIds = new Set();
+
+function loadShownValidationRequestIds() {
+    try {
+        const stored = JSON.parse(sessionStorage.getItem(SHOWN_VALIDATIONS_KEY) || '[]');
+        if (Array.isArray(stored)) stored.forEach(id => shownValidationRequestIds.add(Number(id)));
+    } catch (e) { }
+}
+
+loadShownValidationRequestIds();
 
 function getShownValidationRequestIds() {
     return shownValidationRequestIds;
 }
 
 function markValidationRequestIdAsShown(id) {
-    shownValidationRequestIds.add(id);
+    shownValidationRequestIds.add(Number(id));
+    try {
+        sessionStorage.setItem(SHOWN_VALIDATIONS_KEY, JSON.stringify(Array.from(shownValidationRequestIds).slice(-200)));
+    } catch (e) { }
 }
 
 function markValidationAlertSeen(id) {
@@ -2627,7 +2661,19 @@ function markValidationAlertSeen(id) {
     }).catch(() => { });
 }
 
-function startAdminValidationPolling() {
+async function canReviewPayments() {
+    try {
+        const user = await getAdminSessionForPermissions();
+        if (!user) return false;
+        if ((user.roles || []).includes('Administrador')) return true;
+        return Boolean(((user.permisos || {}).pagos || {}).leer);
+    } catch (e) {
+        return false;
+    }
+}
+
+async function startAdminValidationPolling() {
+    if (!(await canReviewPayments())) return;
     if (typeof Swal === 'undefined') {
         const nonce = getCspNonce();
         let link = document.createElement('link');
@@ -2653,8 +2699,8 @@ async function pollPendingValidations() {
         const data = await res.json();
         if (data.status === 'success' && data.data && data.data.length > 0) {
             const shownIds = getShownValidationRequestIds();
-            const pending = data.data.find(r => !shownIds.has(r.id));
-            if (pending) {
+            const pending = data.data.find(r => !shownIds.has(Number(r.id)));
+            if (pending && !(typeof Swal.isVisible === 'function' && Swal.isVisible()) && !document.querySelector('.modal.show')) {
                 showValidationAlert(pending);
             }
         }
@@ -2675,8 +2721,8 @@ function showValidationAlert(req) {
             <div class="text-start border rounded p-2 bg-light small mb-3">
                 <strong>Cliente:</strong> ${escapeHtml(req.cliente_nombre)}<br>
                 <strong>Teléfono:</strong> ${escapeHtml(req.cliente_telefono || 'N/A')}<br>
-                <strong>Pedido:</strong> #${req.orden_venta_id}<br>
-                <strong>Monto Total:</strong> $${req.total.toFixed(2)} (${req.metodo_pago})<br>
+                <strong>Pedido:</strong> #${Number(req.orden_venta_id) || 0}<br>
+                <strong>Monto Total:</strong> $${Number(req.total || 0).toFixed(2)} (${escapeHtml(req.metodo_pago || '')})<br>
                 <strong>Tipo:</strong> ${req.tipo === 'validar_pago' ? 'Validar Pago' : 'Factura'}
             </div>
             <p class="text-muted small">Cerrando automáticamente en <b>180</b> segundos...</p>

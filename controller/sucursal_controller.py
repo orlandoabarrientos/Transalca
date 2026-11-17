@@ -1,10 +1,12 @@
+from config.validation import scalar_text
 from flask import Blueprint, request, jsonify, session
+from model.scoped import scoped
 from model.sucursal_model import SucursalModel
 
 from config.validation import ValidationError, normalize_email, require_text
 
 sucursal_bp = Blueprint('sucursales', __name__)
-model = SucursalModel()
+model = scoped(SucursalModel)
 
 
 @sucursal_bp.route('/', methods=['GET'])
@@ -29,9 +31,9 @@ def get_active():
 def check_unique():
     try:
         payload = request.get_json(silent=True) or {}
-        field = (payload.get('field') or '').strip()
-        value = (payload.get('value') or '').strip()
-        exclude = payload.get('exclude') or None
+        field = str(payload.get('field') or '').strip()
+        value = str(payload.get('value') or '').strip()
+        exclude = scalar_text(payload.get('exclude'))
         if field == 'email':
             errors = {}
             email = normalize_email(errors, value, required=True)
@@ -91,6 +93,8 @@ def delete(sid):
     try:
         if 'user_id' not in session:
             return jsonify({"status": "error", "message": "No autorizado"}), 401
+        if not model.ejecutar("get_by_id", sid):
+            return jsonify({"status": "error", "message": "Sucursal no encontrada."}), 404
         model.ejecutar("soft_delete", sid)
 
 
@@ -104,6 +108,8 @@ def toggle(sid):
     try:
         if 'user_id' not in session:
             return jsonify({"status": "error", "message": "No autorizado"}), 401
+        if not model.ejecutar("get_by_id", sid):
+            return jsonify({"status": "error", "message": "Sucursal no encontrada."}), 404
         model.ejecutar("toggle_estado", sid)
 
 

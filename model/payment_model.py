@@ -75,8 +75,32 @@ class PaymentModel(Connection):
         comp = self.fetch_one("transalca", "SELECT cp.*, cp.id_comprobante_pago AS id FROM comprobantes_pago cp WHERE cp.id_comprobante_pago = %s", (comprobante_id,))
         if not comp:
             return False
+        if comp.get('estado') == 'verificado':
+            raise ValueError("Este pago ya fue verificado.")
+        order = self.fetch_one("transalca",
+            "SELECT id_orden_venta, estado, sucursal_id FROM ordenes_venta WHERE id_orden_venta = %s", (comp['orden_venta_id'],))
+        if not order:
+            return False
+        if order.get('estado') in ('cancelada', 'anulada'):
+            raise ValueError("La orden fue cancelada y su pago no puede aprobarse.")
+        orders = OrderModel()
+        if order.get('estado') != 'aprobada':
+            detalles = self.fetch_all("transalca",
+                "SELECT producto_codigo, cantidad_detalle_orden_venta_producto AS cantidad "
+                "FROM detalle_orden_venta_productos WHERE orden_id = %s", (comp['orden_venta_id'],))
+            cantidades = orders.ejecutar("product_quantities", [
+                {'tipo': 'producto', 'producto_codigo': d['producto_codigo'], 'cantidad': d['cantidad']} for d in detalles
+            ])
+            sucursal_id = orders.ejecutar("resolve_order_branch", order.get('sucursal_id'), cantidades)
+            if sucursal_id and sucursal_id != order.get('sucursal_id'):
+                self.update("transalca",
+                    "UPDATE ordenes_venta SET sucursal_id = %s WHERE id_orden_venta = %s", (sucursal_id, comp['orden_venta_id']))
+        if order.get('estado') == 'rechazada':
+            self.update("transalca",
+                "UPDATE ordenes_venta SET estado = 'pendiente' WHERE id_orden_venta = %s AND estado = 'rechazada'",
+                (comp['orden_venta_id'],))
         self.update("transalca", "CALL sp_aprobar_pago(%s)", (comprobante_id,))
-        OrderModel().ejecutar("activate_services_for_order", comp['orden_venta_id'])
+        orders.ejecutar("activate_services_for_order", comp['orden_venta_id'])
         return True
 
     def _reject(self, comprobante_id, revisado_por_cedula=None, observaciones=''):
@@ -113,7 +137,7 @@ class PaymentModel(Connection):
             "WHERE ov.id_orden_venta = %s", (orden_venta_id,))
         if order:
             client = self.fetch_one("mantenimiento",
-                "SELECT * FROM usuarios WHERE cedula = %s", (order['cliente_cedula'],))
+                "SELECT id, nombre, apellido, cedula, email, telefono, direccion FROM usuarios WHERE cedula = %s", (order['cliente_cedula'],))
             details = self.fetch_all("transalca", PAYMENT_DETAIL_ITEMS_SQL, (orden_venta_id,))
             return {"order": order, "client": client, "details": details}
         return None

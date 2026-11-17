@@ -89,8 +89,9 @@ function vlogEscape(t) {
 
 function vlogDate(d) {
     if (!d) return '-';
-    try { return new Date(d).toLocaleDateString('es-VE', { day: '2-digit', month: 'short', year: 'numeric' }); }
-    catch (e) { return String(d).slice(0, 10); }
+    const parsed = typeof parseServerDate === 'function' ? parseServerDate(d) : new Date(d);
+    if (!parsed || Number.isNaN(parsed.getTime())) return vlogEscape(String(d).slice(0, 10));
+    return parsed.toLocaleDateString('es-VE', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
 function renderHistorial() {

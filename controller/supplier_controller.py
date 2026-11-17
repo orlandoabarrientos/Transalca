@@ -1,10 +1,12 @@
+from config.validation import scalar_text
 from flask import Blueprint, request, jsonify, session
+from model.scoped import scoped
 from model.supplier_model import SupplierModel
 
 from config.validation import ValidationError, normalize_email, normalize_rif
 
 supplier_bp = Blueprint('suppliers', __name__)
-model = SupplierModel()
+model = scoped(SupplierModel)
 
 
 @supplier_bp.route('/', methods=['GET'])
@@ -27,8 +29,8 @@ def get_active():
 def check_unique():
     try:
         payload = request.get_json(silent=True) or {}
-        field = (payload.get('field') or 'rif').strip()
-        exclude = payload.get('exclude') or None
+        field = str(payload.get('field') or 'rif').strip()
+        exclude = scalar_text(payload.get('exclude'))
         if field == 'email':
             errors = {}
             email = normalize_email(errors, payload.get('value', ''), required=True)
@@ -88,7 +90,7 @@ def toggle():
         if 'user_id' not in session:
             return jsonify({"status": "error", "message": "No autorizado."}), 401
         data = request.get_json() or {}
-        rif = (data.get('rif') or '').strip()
+        rif = str(data.get('rif') or '').strip()
         supplier = model.ejecutar("get_by_rif", rif)
         if not supplier:
             return jsonify({"status": "error", "message": "Proveedor no encontrado."}), 404

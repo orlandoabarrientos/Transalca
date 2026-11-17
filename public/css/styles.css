@@ -2588,7 +2588,6 @@ body.sidebar-open .sidebar-backdrop {
         box-sizing: border-box;
     }
 
-    /* Module header on mobile: title on top, action buttons wrapped below */
     .content-area > .d-flex.justify-content-between:not(.card-header):not(.card-body),
     .content-area > div:not(.card):not(.row):not(.table-responsive) > .d-flex.justify-content-between:not(.card-header):not(.card-body) {
         flex-direction: column !important;
@@ -2605,7 +2604,6 @@ body.sidebar-open .sidebar-backdrop {
         word-break: break-word;
     }
 
-    /* Action buttons container in module header */
     .content-area > .d-flex.justify-content-between:not(.card-header):not(.card-body) > .d-flex,
     .content-area > div:not(.card):not(.row):not(.table-responsive) > .d-flex.justify-content-between:not(.card-header):not(.card-body) > .d-flex {
         display: flex !important;
@@ -2615,7 +2613,6 @@ body.sidebar-open .sidebar-backdrop {
         align-items: center;
     }
 
-    /* Search input inside header actions (like products.html) */
     .content-area > .d-flex.justify-content-between:not(.card-header):not(.card-body) > .d-flex > input,
     .content-area > div:not(.card):not(.row):not(.table-responsive) > .d-flex.justify-content-between:not(.card-header):not(.card-body) > .d-flex > input,
     .header-search-input,
@@ -2627,7 +2624,6 @@ body.sidebar-open .sidebar-backdrop {
         order: -1;
     }
 
-    /* Export dropdown and Register button in header */
     .content-area > .d-flex.justify-content-between:not(.card-header):not(.card-body) > .d-flex > .dropdown,
     .content-area > div:not(.card):not(.row):not(.table-responsive) > .d-flex.justify-content-between:not(.card-header):not(.card-body) > .d-flex > .dropdown {
         flex: 1 1 calc(50% - 4px);
@@ -2657,7 +2653,6 @@ body.sidebar-open .sidebar-backdrop {
         font-size: 0.85rem !important;
     }
 
-    /* Auto table search full width on mobile */
     .auto-table-search-wrap {
         max-width: 100% !important;
         width: 100% !important;
@@ -2670,7 +2665,6 @@ body.sidebar-open .sidebar-backdrop {
         min-width: 0 !important;
     }
 
-    /* Filter bars on mobile */
     .filter-bar,
     .compact-filter-card {
         flex-direction: column !important;
@@ -2731,7 +2725,6 @@ body.sidebar-open .sidebar-backdrop {
         justify-content: center !important;
     }
 
-    /* Filter ribbon (e.g. in report_stats.html) */
     .filter-ribbon {
         flex-direction: column !important;
         align-items: stretch !important;
@@ -2743,7 +2736,6 @@ body.sidebar-open .sidebar-backdrop {
         margin-left: 0 !important;
     }
 
-    /* Nav tabs scrolling on mobile */
     .nav-tabs {
         flex-wrap: nowrap !important;
         overflow-x: auto !important;
@@ -2763,13 +2755,11 @@ body.sidebar-open .sidebar-backdrop {
         font-size: 0.85rem;
     }
 
-    /* Cards and Table horizontal scrolling */
     .card {
         border-radius: var(--radius-md);
         max-width: 100%;
     }
 
-    /* Card header mobile preservation */
     .card-header,
     .card-header.d-flex,
     .card .card-header {
@@ -5766,7 +5756,6 @@ body.client-store .client-profile-fallback {
 }
 
 
-
 body.client-store .service-pro-card {
     background: #fff;
     border: 1px solid #eef0f3;
@@ -5875,4 +5864,19 @@ body.client-store .service-pro-cta {
 @media (max-width: 575.98px) {
     body.client-store .service-pro-footer { flex-direction: column; align-items: stretch; text-align: center; }
     body.client-store .service-pro-status { display: none; }
+}
+
+body .product-card .btn-add-cart:disabled,
+body.client-store .product-card .btn-add-cart:disabled,
+body.client-store .product-card .btn-add-cart:disabled:hover {
+    background: #e2e8f0;
+    color: #64748b;
+    border-color: #e2e8f0;
+    cursor: not-allowed;
+    box-shadow: none;
+    transform: none;
+}
+
+.product-stock.product-stock-out {
+    color: #b91c1c;
 }

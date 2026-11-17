@@ -98,7 +98,7 @@ class PromotionModel(Connection):
             'nombre': require_text(errors, 'nombre', data.get('nombre'), 'El nombre', min_len=3, max_len=150, allow_serial=False),
             'descripcion': optional_text(errors, 'descripcion', data.get('descripcion'), 'La descripcion', max_len=500, allow_serial=True),
             'tipo': validate_choice(errors, 'tipo', data.get('tipo'), TIPOS_PROMOCION),
-            'puntos_requeridos': normalize_int(errors, 'puntos_requeridos', data.get('puntos_requeridos') or 1, 'Los puntos', min_value=1, max_value=999999),
+            'puntos_requeridos': normalize_int(errors, 'puntos_requeridos', 1 if data.get('puntos_requeridos') in (None, '') else data.get('puntos_requeridos'), 'Los puntos', min_value=1, max_value=999999),
             'recompensa': optional_text(errors, 'recompensa', data.get('recompensa'), 'La recompensa', max_len=200, allow_serial=True),
             'fecha_inicio': data.get('fecha_inicio') or None,
             'fecha_fin': data.get('fecha_fin') or None,
@@ -177,6 +177,14 @@ class PromotionModel(Connection):
         return 0
 
     def _assign_card_to_client(self, cliente_cedula, promocion_id):
+        try:
+            promocion_id = int(promocion_id)
+        except (TypeError, ValueError):
+            return None
+        promo = self.fetch_one("transalca",
+            "SELECT id_promocion FROM promociones WHERE id_promocion = %s AND estado = 1", (promocion_id,))
+        if not promo:
+            return None
         client = self.fetch_one("transalca", "SELECT id_cliente FROM cliente WHERE identificador_cliente = %s", (cliente_cedula,))
         if not client:
             user = self.fetch_one("mantenimiento", "SELECT id, nombre, apellido, email, telefono, direccion FROM usuarios WHERE cedula = %s", (cliente_cedula,))

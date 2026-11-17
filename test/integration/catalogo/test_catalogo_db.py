@@ -2,8 +2,6 @@ import pytest
 
 from helpers.api_client import unique_letters
 
-BUG_PRD_01 = pytest.mark.xfail(strict=True, reason="BUG-PRD-01: GET /api/products/?page<=0 o per_page<0 genera un OFFSET/LIMIT negativo y responde 500")
-BUG_PRD_02 = pytest.mark.xfail(strict=True, reason="BUG-PRD-02: GET /api/products/ no limita per_page (acepta 100000); /active si lo limita a 100")
 
 
 def _fila(db, sql, params):
@@ -55,7 +53,6 @@ class TestMarcas:
     def test_crear_sin_sesion_devuelve_401(self, anon):
         assert anon.post("/api/brands/", json={"nombre": "Anonima"}).status_code == 401
 
-    @pytest.mark.xfail(strict=True, reason="BUG-AUTHZ-01: /api/brands solo exige sesion; un cliente puede crear marcas")
     def test_cliente_no_puede_crear_marcas(self, cliente_a, db):
         nombre = "Marca " + unique_letters()
         response = cliente_a.post("/api/brands/", json={"nombre": nombre})
@@ -81,7 +78,6 @@ class TestCategorias:
     def test_nombre_invalido_devuelve_400(self, admin, nombre):
         assert admin.post("/api/categories/", json={"nombre": nombre}).status_code == 400
 
-    @pytest.mark.xfail(strict=True, reason="BUG-AUTHZ-01: /api/categories solo exige sesion; un cliente puede crear categorias")
     def test_cliente_no_puede_crear_categorias(self, cliente_a):
         response = cliente_a.post("/api/categories/", json={"nombre": "Categoria " + unique_letters()})
         assert response.status_code == 403
@@ -101,11 +97,11 @@ class TestProductos:
         assert isinstance(response.get_json()["data"], list)
 
     @pytest.mark.parametrize("params", [
-        pytest.param({"page": "0"}, marks=BUG_PRD_01),
-        pytest.param({"page": "-5"}, marks=BUG_PRD_01),
+        {"page": "0"},
+        {"page": "-5"},
         {"page": "abc"},
-        pytest.param({"page": "1", "per_page": "100000"}, marks=BUG_PRD_02),
-        pytest.param({"page": "1", "per_page": "-1"}, marks=BUG_PRD_01),
+        {"page": "1", "per_page": "100000"},
+        {"page": "1", "per_page": "-1"},
     ])
     def test_paginacion_con_valores_limite_responde_200_acotado(self, admin, params):
         response = admin.get("/api/products/", query_string=params)

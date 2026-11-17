@@ -1,10 +1,11 @@
 import logging
 
 from flask import Blueprint, request, jsonify, session
+from model.scoped import scoped
 from model.notification_model import NotificationModel
 
 notification_bp = Blueprint('notification_bp', __name__)
-model = NotificationModel()
+model = scoped(NotificationModel)
 logger = logging.getLogger(__name__)
 
 

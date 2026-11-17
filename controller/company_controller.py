@@ -2,12 +2,13 @@ from flask import Blueprint, jsonify, request
 
 from config.validation import ValidationError, normalize_cedula, normalize_email, normalize_rif
 from controller._guards import can_access_client, deny, is_employee, require_login
+from model.scoped import scoped
 from model.company_model import CompanyModel
 
 
 
 company_bp = Blueprint('companies', __name__)
-model = CompanyModel()
+model = scoped(CompanyModel)
 
 
 
@@ -46,9 +47,9 @@ def check_unique():
         if not is_employee():
             return deny()
         payload = request.get_json(silent=True) or {}
-        field = (payload.get('field') or '').strip()
-        value = (payload.get('value') or '').strip()
-        exclude = (payload.get('exclude') or '').strip()
+        field = str(payload.get('field') or '').strip()
+        value = str(payload.get('value') or '').strip()
+        exclude = str(payload.get('exclude') or '').strip()
         if field == 'rif':
             errors = {}
             rif, _, _ = normalize_rif(errors, {'rif': value})
@@ -135,6 +136,8 @@ def delete(rif):
             return auth
         if not is_employee():
             return deny()
+        if not model.ejecutar("get_by_rif", rif):
+            return jsonify({"status": "error", "message": "Empresa no encontrada."}), 404
         model.ejecutar("soft_delete", rif)
 
         return jsonify({"status": "success", "message": "Empresa eliminada correctamente."})

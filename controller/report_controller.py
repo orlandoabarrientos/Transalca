@@ -1,4 +1,5 @@
 from flask import Blueprint, request, jsonify, session, Response
+from model.scoped import scoped
 from model.report_model import ReportModel
 
 from datetime import datetime
@@ -6,7 +7,7 @@ import csv
 import io
 
 report_bp = Blueprint('reports', __name__)
-model = ReportModel()
+model = scoped(ReportModel)
 
 
 

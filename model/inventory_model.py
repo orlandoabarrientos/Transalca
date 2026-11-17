@@ -95,20 +95,46 @@ class InventoryModel(Connection):
                 int(item.get('stock') or 0), umbral, item.get('sucursal_nombre'))
         return created
 
+    def _product_exists(self, producto_codigo):
+        return self.fetch_one("transalca", "SELECT codigo FROM productos WHERE codigo = %s", (producto_codigo,)) is not None
+
+    def _sucursal_exists(self, sucursal_id):
+        return self.fetch_one("transalca", "SELECT id_sucursal FROM sucursales WHERE id_sucursal = %s", (sucursal_id,)) is not None
+
     def _update_stock(self, data):
         errors = {}
-        producto_codigo = data.get('producto_codigo')
+        producto_codigo = str(data.get('producto_codigo') or '').strip()
         if not producto_codigo:
             errors['producto_codigo'] = 'Debe seleccionar un producto'
+        stock = None
+        raw_stock = data.get('stock', -1)
         try:
-            stock = int(data.get('stock', -1))
+            if isinstance(raw_stock, bool) or isinstance(raw_stock, float) and not raw_stock.is_integer():
+                raise ValueError("stock")
+            stock = int(raw_stock)
             if stock < 0:
                 errors['stock'] = 'El stock no puede ser negativo'
+            elif stock > 999999:
+                errors['stock'] = 'El stock no puede superar 999999'
         except (ValueError, TypeError):
             errors['stock'] = 'Stock invalido'
+        sucursal_id = data.get('sucursal_id')
+        if sucursal_id not in (None, ''):
+            try:
+                sucursal_id = int(sucursal_id)
+            except (ValueError, TypeError):
+                sucursal_id = None
+                errors['sucursal_id'] = 'Sucursal invalida'
+        else:
+            sucursal_id = None
         if errors:
             raise ValidationError(errors)
-        sucursal_id = data.get('sucursal_id')
+        if not self._product_exists(producto_codigo):
+            errors['producto_codigo'] = 'El producto seleccionado no existe'
+        if sucursal_id and not self._sucursal_exists(sucursal_id):
+            errors['sucursal_id'] = 'La sucursal seleccionada no existe'
+        if errors:
+            raise ValidationError(errors)
         if sucursal_id:
             existing = self.fetch_one("transalca",
                 "SELECT producto_codigo FROM stock WHERE producto_codigo = %s AND sucursal_id = %s",

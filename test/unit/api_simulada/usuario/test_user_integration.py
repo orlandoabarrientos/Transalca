@@ -214,6 +214,8 @@ class TestUserIntegration:
 
     def test_soft_delete_prevents_deleting_last_admin(self, auth_client, mock_db):
         mock_db.usuario_rol = [ur for ur in mock_db.usuario_rol if not (ur["rol_id"] == 1 and ur["usuario_id"] != 1)]
+        with auth_client.session_transaction() as sess:
+            sess["user_id"] = 99
 
         response = auth_client.delete("/api/users/1")
         assert response.status_code == 400

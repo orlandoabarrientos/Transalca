@@ -61,6 +61,5 @@ class TestUsuariosApi:
         assert response.headers["Content-Type"].startswith("application/json")
         assert isinstance(response.json()["data"], list)
 
-    @pytest.mark.xfail(strict=True, reason="BUG-USR-01: la respuesta HTTP de GET /api/users/ incluye password_hash")
     def test_listado_no_contiene_hashes(self, admin):
         assert "password_hash" not in admin.get("/api/users/").text
