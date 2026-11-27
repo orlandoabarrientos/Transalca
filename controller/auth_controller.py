@@ -2,6 +2,7 @@ from flask import Blueprint, request, jsonify, session, send_from_directory, red
 from model.scoped import scoped
 from model.auth_model import AuthModel
 from model.mail_service import MailService
+from model import turnstile_service
 from config.config import APP_BASE_URL
 
 from config.validation import (
@@ -59,10 +60,22 @@ def reset_page():
     return send_from_directory('views/auth', 'reset.html')
 
 
+@auth_bp.route('/captcha-config', methods=['GET'])
+def captcha_config():
+    return jsonify({"status": "success", **turnstile_service.public_config()})
+
+
 @auth_bp.route('/do_login', methods=['POST'])
 def do_login():
     try:
         data = request.get_json() or {}
+        if turnstile_service.is_enabled():
+            token = turnstile_service.token_from(data)
+            if not token:
+                return jsonify({"status": "error", "message": turnstile_service.MISSING_MESSAGE, "captcha": "required"}), 400
+            ok, _codes = turnstile_service.verify(token, request.remote_addr)
+            if not ok:
+                return jsonify({"status": "error", "message": turnstile_service.INVALID_MESSAGE, "captcha": "invalid"}), 400
         email, credential_value = model.ejecutar("validate_login", data)
         if login_throttle.is_locked(request.remote_addr, email):
             return jsonify({"status": "error", "message": "Demasiados intentos fallidos. Intente nuevamente en unos minutos."}), 429

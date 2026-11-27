@@ -1,0 +1,69 @@
+{
+  "inicio": "2026-11-26T23:27:20",
+  "equipo": "DESKTOP-8T4LH0I",
+  "sistema": "Windows-11-10.0.26200-SP0",
+  "python": "3.13.14",
+  "etapas": [
+    {
+      "etapa": "01 Instalación y compilación",
+      "codigo_salida": 0,
+      "segundos": 0.3
+    },
+    {
+      "etapa": "02 Pruebas unitarias y funcionales",
+      "marca": "unit",
+      "codigo_salida": 0,
+      "segundos": 25.7,
+      "total": 2258,
+      "aprobadas": 2258,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0
+    },
+    {
+      "etapa": "03 Pruebas de integración",
+      "marca": "integration",
+      "codigo_salida": 0,
+      "segundos": 266.1,
+      "total": 436,
+      "aprobadas": 436,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0
+    },
+    {
+      "etapa": "04 Pruebas de backend / API",
+      "marca": "backend",
+      "codigo_salida": 0,
+      "segundos": 71.3,
+      "total": 477,
+      "aprobadas": 477,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0
+    },
+    {
+      "etapa": "05 Pruebas de humo",
+      "marca": "smoke",
+      "codigo_salida": 0,
+      "segundos": 64.2,
+      "total": 58,
+      "aprobadas": 58,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0
+    },
+    {
+      "etapa": "06 Pruebas de interfaz (Selenium)",
+      "marca": "interfaz",
+      "codigo_salida": 0,
+      "segundos": 90.1,
+      "total": 38,
+      "aprobadas": 38,
+      "fallidas": 0,
+      "errores": 0,
+      "omitidas": 0
+    }
+  ],
+  "fin": "2026-11-26T23:36:11"
+}

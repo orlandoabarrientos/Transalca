@@ -3,6 +3,8 @@ import socket
 import threading
 from pathlib import Path
 
+os.environ["TRANSALCA_TURNSTILE"] = "0"
+
 import pymysql
 import pytest
 from werkzeug.security import generate_password_hash

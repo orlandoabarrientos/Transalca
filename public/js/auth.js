@@ -19,27 +19,85 @@ $(document).ready(function () {
     else if (page === 'reset') setupReset();
 });
 
+const TURNSTILE_SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+const loginCaptcha = { enabled: false, widgetId: null, token: '' };
+
+function loadTurnstileScript() {
+    return new Promise((resolve, reject) => {
+        if (window.turnstile) return resolve(window.turnstile);
+        const script = document.createElement('script');
+        script.src = TURNSTILE_SCRIPT;
+        script.async = true;
+        script.onload = () => window.turnstile ? resolve(window.turnstile) : reject(new Error('turnstile'));
+        script.onerror = () => reject(new Error('turnstile'));
+        document.head.appendChild(script);
+    });
+}
+
+function showLoginCaptchaError(message) {
+    const box = document.getElementById('loginCaptchaError');
+    if (!box) return;
+    box.textContent = message;
+    box.classList.toggle('d-none', !message);
+}
+
+async function setupLoginCaptcha() {
+    const group = document.getElementById('loginCaptchaGroup');
+    if (!group) return;
+    try {
+        const res = await fetch('/auth/captcha-config', { credentials: 'same-origin' });
+        const cfg = await res.json();
+        if (!cfg.enabled || !cfg.site_key) return;
+        loginCaptcha.enabled = true;
+        group.classList.remove('d-none');
+        const turnstile = await loadTurnstileScript();
+        loginCaptcha.widgetId = turnstile.render('#loginCaptcha', {
+            sitekey: cfg.site_key,
+            language: 'es',
+            theme: 'light',
+            callback: token => { loginCaptcha.token = token; showLoginCaptchaError(''); },
+            'expired-callback': () => { loginCaptcha.token = ''; },
+            'error-callback': () => { loginCaptcha.token = ''; showLoginCaptchaError('No se pudo completar la verificación. Recargue la página.'); }
+        });
+    } catch (e) {
+        if (loginCaptcha.enabled) showLoginCaptchaError('No se pudo cargar la verificación de seguridad. Revise su conexión a Internet.');
+    }
+}
+
+function resetLoginCaptcha() {
+    loginCaptcha.token = '';
+    if (loginCaptcha.enabled && window.turnstile && loginCaptcha.widgetId !== null) window.turnstile.reset(loginCaptcha.widgetId);
+}
+
 function setupLogin() {
     Validator.setRules('loginForm', {
         loginEmail: { required: true, email: true, requiredMsg: 'El correo es requerido' },
         loginPassword: { required: true, requiredMsg: 'La contrasena es requerida' }
     });
     Validator.setupRealtime('loginForm');
+    setupLoginCaptcha();
 
     document.getElementById('loginForm')?.addEventListener('submit', async function (e) {
         e.preventDefault();
         if (!Validator.validate('loginForm')) return;
+        if (loginCaptcha.enabled && !loginCaptcha.token) {
+            showLoginCaptchaError('Complete la verificación de seguridad.');
+            showToast('Complete la verificación de seguridad (captcha).', 'warning');
+            return;
+        }
         const nextTarget = new URLSearchParams(window.location.search).get('next') || '';
         const data = {
             email: document.getElementById('loginEmail').value,
             password: document.getElementById('loginPassword').value,
             next: nextTarget
         };
+        if (loginCaptcha.enabled) data.cf_turnstile_response = loginCaptcha.token;
         try {
             const res = await apiCall('/auth/do_login', 'POST', data);
             if (res.status === 'error') {
                 if (res.errors) Validator.showServerErrors('loginForm', res.errors);
                 showToast(res.message, 'error');
+                resetLoginCaptcha();
                 return;
             }
             showToast('Bienvenido.', 'success');

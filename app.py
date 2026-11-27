@@ -124,6 +124,9 @@ LIBRARY_STYLE_HASHES = " ".join([
 ])
 
 
+TURNSTILE_ORIGIN = "https://challenges.cloudflare.com"
+
+
 def _content_security_policy(nonce):
     return "; ".join([
         "default-src 'self'",
@@ -134,7 +137,8 @@ def _content_security_policy(nonce):
         "img-src 'self' data: blob:",
         "font-src 'self' data:",
         "connect-src 'self'",
-        f"script-src 'self' 'nonce-{nonce}'",
+        f"script-src 'self' 'nonce-{nonce}' {TURNSTILE_ORIGIN}",
+        f"frame-src {TURNSTILE_ORIGIN}",
         "script-src-attr 'unsafe-inline'",
         f"style-src-elem 'self' 'nonce-{nonce}' {LIBRARY_STYLE_HASHES}",
         "style-src-attr 'unsafe-inline'",

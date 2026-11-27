@@ -1,6 +1,28 @@
 import os
 import secrets
 
+_ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def _load_env_file(path):
+    try:
+        with open(path, encoding="utf-8") as handle:
+            lines = handle.read().splitlines()
+    except OSError:
+        return
+    for line in lines:
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        value = value.strip().strip('"').strip("'")
+        if key and key not in os.environ:
+            os.environ[key] = value
+
+
+_load_env_file(os.path.join(_ROOT_DIR, ".env"))
+
 
 def _env_int(name, default):
     try:
@@ -66,3 +88,8 @@ ALLOWED_ORIGINS = _LOCAL_DEV_ORIGINS | {
     for origin in os.getenv("TRANSALCA_ALLOWED_ORIGINS", "").split(",")
     if origin.strip()
 }
+
+TURNSTILE_SITE_KEY = os.getenv("TRANSALCA_TURNSTILE_SITE_KEY", "").strip()
+TURNSTILE_SECRET_KEY = os.getenv("TRANSALCA_TURNSTILE_SECRET_KEY", "").strip()
+TURNSTILE_VERIFY_URL = os.getenv("TRANSALCA_TURNSTILE_VERIFY_URL", "https://challenges.cloudflare.com/turnstile/v0/siteverify")
+TURNSTILE_ENABLED = _env_bool("TRANSALCA_TURNSTILE", True) and bool(TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY)
