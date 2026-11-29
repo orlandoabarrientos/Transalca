@@ -62,3 +62,21 @@ class TestInterfazRoles:
         admin_web.clic(fila.find_element(By.CSS_SELECTOR, "button[title='Eliminar rol']"))
         admin_web.clic(admin_web.esperar(".swal2-confirm"))
         admin_web.esperar_toast("success")
+
+    def test_roles_validacion_negativa_nombre_corto(self, admin_web):
+        admin_web.ir("/admin/roles")
+        admin_web.boton("Registrar Rol").click()
+        admin_web.esperar("#roleModal.show")
+        guardar = admin_web.d.find_element(By.XPATH, "//div[@id='roleModal']//button[contains(normalize-space(.), 'Guardar')]")
+        admin_web.escribir("#nombre", "A")
+        WebDriverWait(admin_web.d, 10).until(
+            lambda d: "is-invalid" in d.find_element(By.ID, "nombre").get_attribute("class")
+        )
+        assert not guardar.is_enabled()
+
+    def test_roles_menu_exportar_reporte(self, admin_web):
+        admin_web.ir("/admin/roles")
+        admin_web.clic(admin_web.boton("Exportar Reporte"))
+        WebDriverWait(admin_web.d, 10).until(
+            lambda d: len(d.find_elements(By.CSS_SELECTOR, ".dropdown-menu.show .dropdown-item")) >= 3
+        )

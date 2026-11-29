@@ -71,3 +71,22 @@ class TestInterfazUsuarios:
         admin_web.clic(fila.find_element(By.CSS_SELECTOR, "button[title='Eliminar Usuario']"))
         admin_web.clic(admin_web.esperar(".swal2-confirm"))
         admin_web.esperar_toast("success")
+
+    def test_usuarios_validacion_negativa_claves_no_coinciden(self, admin_web):
+        admin_web.ir("/admin/users")
+        admin_web.boton("Registrar Usuario").click()
+        admin_web.esperar("#userModal.show")
+        guardar = admin_web.d.find_element(By.XPATH, "//div[@id='userModal']//button[contains(normalize-space(.), 'Guardar')]")
+        admin_web.escribir("#password", TEST_PASSWORD)
+        admin_web.escribir("#confirm_password", "OtraClaveDistinta9!")
+        WebDriverWait(admin_web.d, 10).until(
+            lambda d: "is-invalid" in d.find_element(By.ID, "confirm_password").get_attribute("class")
+        )
+        assert not guardar.is_enabled()
+
+    def test_usuarios_menu_exportar_reporte(self, admin_web):
+        admin_web.ir("/admin/users")
+        admin_web.clic(admin_web.boton("Exportar Reporte"))
+        WebDriverWait(admin_web.d, 10).until(
+            lambda d: len(d.find_elements(By.CSS_SELECTOR, ".dropdown-menu.show .dropdown-item")) >= 3
+        )

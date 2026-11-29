@@ -111,3 +111,18 @@ class TestInterfazCredito:
         admin_web.clic(admin_web.esperar("#creditTableBody button[title='Marcar como pagado']"))
         admin_web.clic(admin_web.esperar(".swal2-confirm"))
         admin_web.esperar_toast("success")
+
+    def test_credito_validacion_negativa_monto_invalido(self, admin_web):
+        admin_web.ir("/admin/credit")
+        admin_web.boton("Registrar Crédito").click()
+        admin_web.esperar("#registerCreditModal.show")
+        guardar = admin_web.d.find_element(By.XPATH, "//div[@id='registerCreditModal']//button[contains(normalize-space(.), 'Guardar')]")
+        admin_web.escribir("#creditTotalAmount", "0")
+        WebDriverWait(admin_web.d, 10).until(lambda d: not guardar.is_enabled())
+
+    def test_credito_menu_exportar_reporte(self, admin_web):
+        admin_web.ir("/admin/credit")
+        admin_web.clic(admin_web.boton("Exportar Reporte"))
+        WebDriverWait(admin_web.d, 10).until(
+            lambda d: len(d.find_elements(By.CSS_SELECTOR, ".dropdown-menu.show .dropdown-item")) >= 3
+        )

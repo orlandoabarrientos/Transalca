@@ -72,3 +72,19 @@ class TestInterfazModulos:
         admin_web.clic(admin_web.esperar("#moduloBody button[title='Eliminar Módulo']"))
         admin_web.clic(admin_web.esperar(".swal2-confirm"))
         admin_web.esperar_toast("success")
+
+    def test_modulos_validacion_negativa_campos_vacios(self, admin_web):
+        admin_web.ir("/admin/modulos")
+        admin_web.boton("Registrar Módulo").click()
+        admin_web.esperar("#moduloModal.show")
+        guardar = admin_web.d.find_element(By.XPATH, "//div[@id='moduloModal']//button[contains(normalize-space(.), 'Guardar')]")
+        WebDriverWait(admin_web.d, 5).until(lambda d: not guardar.is_enabled())
+        admin_web.escribir("#ruta", "ruta_sin_barra")
+        WebDriverWait(admin_web.d, 10).until(lambda d: not guardar.is_enabled())
+
+    def test_modulos_menu_exportar_reporte(self, admin_web):
+        admin_web.ir("/admin/modulos")
+        admin_web.clic(admin_web.boton("Exportar Reporte"))
+        WebDriverWait(admin_web.d, 10).until(
+            lambda d: len(d.find_elements(By.CSS_SELECTOR, ".dropdown-menu.show .dropdown-item")) >= 3
+        )

@@ -84,3 +84,14 @@ class TestInterfazProductos:
         WebDriverWait(admin_web.d, 15).until(lambda d: d.find_element(By.ID, "productBody").is_displayed())
         Select(admin_web.esperar("#productsPerPageSelect")).select_by_value("20")
         assert admin_web.d.find_element(By.ID, "productsPerPageSelect").get_attribute("value") == "20"
+
+    def test_productos_validacion_negativa_precio_invalido(self, admin_web):
+        admin_web.ir("/admin/products")
+        admin_web.boton("Registrar Producto").click()
+        admin_web.esperar("#productModal.show")
+        guardar = admin_web.d.find_element(By.XPATH, "//div[@id='productModal']//button[contains(normalize-space(.), 'Guardar')]")
+        admin_web.escribir("#precio", "0")
+        WebDriverWait(admin_web.d, 10).until(
+            lambda d: "is-invalid" in d.find_element(By.ID, "precio").get_attribute("class")
+        )
+        assert not guardar.is_enabled()

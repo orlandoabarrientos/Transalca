@@ -76,3 +76,27 @@ class TestInterfazClienteFlujos:
         cliente_web.clic(btn)
         titulo = cliente_web.esperar(".swal2-title", segundos=20)
         assert "Pedido" in titulo.text or "realizado" in titulo.text.lower()
+
+    def test_cliente_ayuda_desplegar_preguntas_frecuentes(self, cliente_web):
+        cliente_web.ir("/client/help")
+        faq = cliente_web.boton("Puedo editar mis datos personales?")
+        cliente_web.clic(faq)
+        assert faq.is_displayed()
+
+    def test_cliente_ayuda_responder_en_ticket_creado(self, cliente_web):
+        asunto = f"Resp UI {uuid.uuid4().hex[:6]}"
+        cliente_web.ir("/client/help")
+        cliente_web.escribir("#newTicketSubject", asunto)
+        Select(cliente_web.esperar("#newTicketPriority")).select_by_value("alta")
+        cliente_web.escribir("#newTicketDescription", "Consulta inicial desde Selenium")
+        cliente_web.clic(cliente_web.boton("Enviar a Soporte"))
+        cliente_web.esperar_toast("success")
+        WebDriverWait(cliente_web.d, 15).until(
+            lambda d: asunto in d.find_element(By.ID, "helpTicketsList").text
+        )
+        msg = "Seguimiento enviado por el cliente"
+        cliente_web.escribir("#replyMessage", msg)
+        cliente_web.clic(cliente_web.esperar("#replyBtn"))
+        WebDriverWait(cliente_web.d, 15).until(
+            lambda d: msg in d.find_element(By.ID, "helpChatMessages").text
+        )

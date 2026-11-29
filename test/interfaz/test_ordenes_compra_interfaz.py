@@ -71,3 +71,25 @@ class TestInterfazOrdenesCompra:
         admin_web.clic(admin_web.esperar("#ordersTableBody button[title='Marcar como Comprado']"))
         admin_web.clic(admin_web.esperar(".swal2-confirm"))
         admin_web.esperar_toast("success")
+
+    def test_ordenes_compra_remover_fila_producto(self, admin_web):
+        admin_web.ir("/admin/purchase_orders")
+        admin_web.boton("Registrar Compra").click()
+        admin_web.esperar("#createOrderModal.show")
+        admin_web.boton("Añadir producto").click()
+        WebDriverWait(admin_web.d, 10).until(
+            lambda d: len(d.find_elements(By.CSS_SELECTOR, "#poItemsBody tr")) >= 2
+        )
+        antes = len(admin_web.d.find_elements(By.CSS_SELECTOR, "#poItemsBody tr"))
+        btn_del = admin_web.d.find_elements(By.CSS_SELECTOR, "#poItemsBody button[onclick*='removeProductRow']")[-1]
+        admin_web.clic(btn_del)
+        WebDriverWait(admin_web.d, 10).until(
+            lambda d: len(d.find_elements(By.CSS_SELECTOR, "#poItemsBody tr")) == antes - 1
+        )
+
+    def test_ordenes_compra_menu_exportar_reporte(self, admin_web):
+        admin_web.ir("/admin/purchase_orders")
+        admin_web.clic(admin_web.boton("Exportar Reporte"))
+        WebDriverWait(admin_web.d, 10).until(
+            lambda d: len(d.find_elements(By.CSS_SELECTOR, ".dropdown-menu.show .dropdown-item")) >= 3
+        )

@@ -23,3 +23,10 @@ class TestInterfazBitacoraVehiculo:
         btn = admin_web.boton("Actualizar bitacora y predicciones")
         admin_web.clic(btn)
         admin_web.esperar_toast("success")
+
+    def test_bitacora_vehiculo_menu_exportar_reporte(self, admin_web):
+        admin_web.ir("/admin/vehicle_log")
+        admin_web.clic(admin_web.boton("Exportar Reporte"))
+        WebDriverWait(admin_web.d, 10).until(
+            lambda d: len(d.find_elements(By.CSS_SELECTOR, ".dropdown-menu.show .dropdown-item")) >= 3
+        )

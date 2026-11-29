@@ -122,3 +122,69 @@ class TestInterfazServicioMecanico:
         admin_web.clic(fila2.find_element(By.CSS_SELECTOR, "button[title='Eliminar']"))
         admin_web.clic(admin_web.esperar(".swal2-confirm"))
         admin_web.esperar_toast("success")
+
+    def test_servicio_mecanico_asignar_mecanico_desde_modal(self, admin_web, live_server):
+        cedula, placa = _crear_cliente_con_vehiculo(live_server)
+        obs = f"SinMec {_letras()}"
+        admin_web.ir("/admin/service_mechanics")
+        admin_web.boton("Registrar Servicio Mecánico").click()
+        admin_web.esperar("#assignmentModal.show")
+        WebDriverWait(admin_web.d, 15).until(lambda d: len(Select(d.find_element(By.ID, "servicio_id")).options) > 1)
+        Select(admin_web.d.find_element(By.ID, "servicio_id")).select_by_index(1)
+        WebDriverWait(admin_web.d, 15).until(
+            lambda d: any(cedula in o.get_attribute("value") for o in Select(d.find_element(By.ID, "cliente_cedula")).options)
+        )
+        Select(admin_web.d.find_element(By.ID, "cliente_cedula")).select_by_value(cedula)
+        WebDriverWait(admin_web.d, 15).until(lambda d: len(Select(d.find_element(By.ID, "vehiculo_placa")).options) > 1)
+        Select(admin_web.d.find_element(By.ID, "vehiculo_placa")).select_by_value(placa)
+        admin_web.escribir("#observaciones", obs)
+        guardar = admin_web.d.find_element(By.XPATH, "//div[@id='assignmentModal']//button[contains(normalize-space(.), 'Guardar')]")
+        WebDriverWait(admin_web.d, 10).until(lambda d: guardar.is_enabled())
+        admin_web.clic(guardar)
+        admin_web.esperar_toast("success")
+        WebDriverWait(admin_web.d, 10).until(lambda d: not d.find_elements(By.CSS_SELECTOR, "#assignmentModal.show"))
+        buscadores = admin_web.d.find_elements(By.CSS_SELECTOR, "input[placeholder^='Buscar']")
+        if buscadores:
+            buscadores[0].clear()
+            buscadores[0].send_keys(obs)
+        WebDriverWait(admin_web.d, 15).until(lambda d: obs in d.find_element(By.ID, "assignmentBody").text)
+        fila = admin_web.d.find_element(By.XPATH, f"//tbody[@id='assignmentBody']//tr[contains(., '{obs}')]")
+        admin_web.clic(fila.find_element(By.CSS_SELECTOR, "button[title='Asignar Mecánico']"))
+        admin_web.esperar("#mechanicAssignModal.show")
+        admin_web.d.execute_script("document.querySelectorAll('.toast-custom').forEach(t => t.remove());")
+        WebDriverWait(admin_web.d, 10).until(
+            lambda d: len(Select(d.find_element(By.ID, "assignment_mechanic_cedula")).options) > 1
+        )
+        Select(admin_web.d.find_element(By.ID, "assignment_mechanic_cedula")).select_by_index(1)
+        admin_web.escribir("#assignment_mechanic_commission", "30")
+        asignar = admin_web.d.find_element(By.XPATH, "//div[@id='mechanicAssignModal']//button[contains(normalize-space(.), 'Asignar')]")
+        WebDriverWait(admin_web.d, 10).until(lambda d: asignar.is_enabled())
+        admin_web.clic(asignar)
+        admin_web.esperar_toast("success")
+
+    def test_servicio_mecanico_cambiar_estado_desde_tabla(self, admin_web, live_server):
+        obs = f"EstadoTab {_letras()}"
+        _registrar_asignacion(admin_web, live_server, obs)
+        admin_web.d.execute_script("document.querySelectorAll('.toast-custom').forEach(t => t.remove());")
+        fila = admin_web.d.find_element(By.XPATH, f"//tbody[@id='assignmentBody']//tr[contains(., '{obs}')]")
+        Select(fila.find_element(By.CSS_SELECTOR, ".sm-status-select")).select_by_value("en_proceso")
+        admin_web.esperar_toast("success")
+
+    def test_servicio_mecanico_validacion_negativa_formulario(self, admin_web):
+        admin_web.ir("/admin/service_mechanics")
+        admin_web.boton("Registrar Servicio Mecánico").click()
+        admin_web.esperar("#assignmentModal.show")
+        guardar = admin_web.d.find_element(By.XPATH, "//div[@id='assignmentModal']//button[contains(normalize-space(.), 'Guardar')]")
+        WebDriverWait(admin_web.d, 5).until(lambda d: not guardar.is_enabled())
+        admin_web.escribir("#observaciones", "<script>alert(1)</script>")
+        WebDriverWait(admin_web.d, 10).until(
+            lambda d: "is-invalid" in d.find_element(By.ID, "observaciones").get_attribute("class")
+        )
+        assert not guardar.is_enabled()
+
+    def test_servicio_mecanico_menu_exportar_reporte(self, admin_web):
+        admin_web.ir("/admin/service_mechanics")
+        admin_web.clic(admin_web.boton("Exportar Reporte"))
+        WebDriverWait(admin_web.d, 10).until(
+            lambda d: len(d.find_elements(By.CSS_SELECTOR, ".dropdown-menu.show .dropdown-item")) >= 3
+        )

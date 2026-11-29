@@ -13,3 +13,10 @@ class TestInterfazRestablecerClave:
         assert web.esperar("#resetPassword").get_attribute("type") == "password"
         assert web.esperar("#resetConfirmPassword").get_attribute("type") == "password"
         assert web.d.find_element(By.CSS_SELECTOR, "#resetForm button[type=submit]").is_displayed()
+
+    def test_restablecer_clave_rechaza_claves_distintas(self, web):
+        web.ir("/auth/reset?token=token_prueba_selenium")
+        web.escribir("#resetPassword", "ClaveValida9!")
+        web.escribir("#resetConfirmPassword", "OtraClaveDistinta9!")
+        web.clic(web.d.find_element(By.CSS_SELECTOR, "#resetForm button[type=submit]"))
+        assert "/auth/reset" in web.d.current_url

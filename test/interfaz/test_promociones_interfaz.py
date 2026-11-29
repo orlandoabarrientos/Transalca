@@ -67,3 +67,25 @@ class TestInterfazPromociones:
         admin_web.clic(fila.find_element(By.CSS_SELECTOR, "button[title='Eliminar Promoción']"))
         admin_web.clic(admin_web.esperar(".swal2-confirm"))
         admin_web.esperar_toast("success")
+
+    def test_promociones_cambiar_pestana_tarjetas_y_buscar(self, admin_web):
+        admin_web.ir("/admin/promotions")
+        tab = admin_web.esperar("a[href='#tabCards']")
+        admin_web.clic(tab)
+        buscador = admin_web.esperar("#cardsSearch")
+        buscador.send_keys("Cliente")
+        assert buscador.get_attribute("value") == "Cliente"
+
+    def test_promociones_validacion_negativa_formulario(self, admin_web):
+        admin_web.ir("/admin/promotions")
+        admin_web.boton("Registrar Promoción").click()
+        admin_web.esperar("#promoModal.show")
+        guardar = admin_web.d.find_element(By.XPATH, "//div[@id='promoModal']//button[contains(normalize-space(.), 'Guardar')]")
+        WebDriverWait(admin_web.d, 5).until(lambda d: not guardar.is_enabled())
+
+    def test_promociones_menu_exportar_reporte(self, admin_web):
+        admin_web.ir("/admin/promotions")
+        admin_web.clic(admin_web.boton("Exportar Reporte"))
+        WebDriverWait(admin_web.d, 10).until(
+            lambda d: len(d.find_elements(By.CSS_SELECTOR, ".dropdown-menu.show .dropdown-item")) >= 3
+        )

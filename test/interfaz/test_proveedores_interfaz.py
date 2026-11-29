@@ -65,3 +65,21 @@ class TestInterfazProveedores:
         admin_web.clic(fila.find_element(By.CSS_SELECTOR, "button[title='Eliminar Proveedor']"))
         admin_web.clic(admin_web.esperar(".swal2-confirm"))
         admin_web.esperar_toast("success")
+
+    def test_proveedores_validacion_negativa_rif_invalido(self, admin_web):
+        admin_web.ir("/admin/suppliers")
+        admin_web.boton("Registrar Proveedor").click()
+        admin_web.esperar("#supplierModal.show")
+        guardar = admin_web.d.find_element(By.XPATH, "//div[@id='supplierModal']//button[contains(normalize-space(.), 'Guardar')]")
+        admin_web.escribir("#rif", "123")
+        WebDriverWait(admin_web.d, 10).until(
+            lambda d: "is-invalid" in d.find_element(By.ID, "rif").get_attribute("class")
+        )
+        assert not guardar.is_enabled()
+
+    def test_proveedores_menu_exportar_reporte(self, admin_web):
+        admin_web.ir("/admin/suppliers")
+        admin_web.clic(admin_web.boton("Exportar Reporte"))
+        WebDriverWait(admin_web.d, 10).until(
+            lambda d: len(d.find_elements(By.CSS_SELECTOR, ".dropdown-menu.show .dropdown-item")) >= 3
+        )

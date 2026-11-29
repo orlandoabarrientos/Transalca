@@ -83,3 +83,31 @@ class TestInterfazClientes:
         admin_web.clic(admin_web.esperar("#clientsTableBody button[title='Eliminar Cliente']"))
         admin_web.clic(admin_web.esperar(".swal2-confirm"))
         admin_web.esperar_toast("success")
+
+    def test_clientes_validacion_negativa_cedula_invalida(self, admin_web):
+        admin_web.ir("/admin/clients")
+        admin_web.boton("Registrar Cliente").click()
+        admin_web.esperar("#clientModal.show")
+        guardar = admin_web.d.find_element(By.XPATH, "//div[@id='clientModal']//button[contains(normalize-space(.), 'Guardar')]")
+        admin_web.escribir("#fCedula", "12")
+        WebDriverWait(admin_web.d, 10).until(
+            lambda d: "is-invalid" in d.find_element(By.ID, "fCedula").get_attribute("class")
+        )
+        assert not guardar.is_enabled()
+
+    def test_clientes_navegar_pestanas_detalle(self, admin_web):
+        cedula = str(20000000 + uuid.uuid4().int % 9000000)
+        nombre = f"TabsCli {_letras(4)}".title()
+        _crear_y_buscar_cliente(admin_web, cedula, nombre)
+        admin_web.clic(admin_web.esperar("#clientsTableBody tr td"))
+        for href in ("#tabServicios", "#tabTickets", "#tabOrdenes", "#tabNotificaciones", "#tabBitacora", "#tabVehiculos"):
+            tab = admin_web.esperar(f"a[href='{href}']")
+            admin_web.clic(tab)
+            WebDriverWait(admin_web.d, 10).until(lambda d, h=href: "active" in d.find_element(By.CSS_SELECTOR, f"a[href='{h}']").get_attribute("class"))
+
+    def test_clientes_menu_exportar_reporte(self, admin_web):
+        admin_web.ir("/admin/clients")
+        admin_web.clic(admin_web.boton("Exportar Reporte"))
+        WebDriverWait(admin_web.d, 10).until(
+            lambda d: len(d.find_elements(By.CSS_SELECTOR, ".dropdown-menu.show .dropdown-item")) >= 3
+        )

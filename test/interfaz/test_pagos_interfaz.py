@@ -73,3 +73,22 @@ class TestInterfazPagos:
         admin_web.clic(admin_web.boton("Aprobar"))
         admin_web.clic(admin_web.esperar(".swal2-confirm"))
         admin_web.esperar_toast("success")
+
+    def test_pagos_rechazar_pago_pendiente_con_motivo(self, admin_web, live_server):
+        _crear_pago_pendiente(live_server)
+        admin_web.ir("/admin/payments")
+        btn_rev = admin_web.esperar("#pendingBody button[onclick*='viewComp']")
+        admin_web.clic(btn_rev)
+        admin_web.esperar("#compModal.show")
+        admin_web.clic(admin_web.boton("Rechazar"))
+        motivo = admin_web.esperar("textarea.swal2-textarea")
+        motivo.send_keys("Comprobante ilegible en prueba Selenium")
+        admin_web.clic(admin_web.esperar(".swal2-confirm"))
+        admin_web.esperar_toast("warning")
+
+    def test_pagos_menu_exportar_reporte(self, admin_web):
+        admin_web.ir("/admin/payments")
+        admin_web.clic(admin_web.boton("Exportar Reporte"))
+        WebDriverWait(admin_web.d, 10).until(
+            lambda d: len(d.find_elements(By.CSS_SELECTOR, ".dropdown-menu.show .dropdown-item")) >= 3
+        )

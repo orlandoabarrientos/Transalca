@@ -76,3 +76,21 @@ class TestInterfazSucursales:
         admin_web.clic(fila.find_element(By.CSS_SELECTOR, "button[title='Eliminar Sucursal']"))
         admin_web.clic(admin_web.esperar(".swal2-confirm"))
         admin_web.esperar_toast("success")
+
+    def test_sucursales_validacion_negativa_email_invalido(self, admin_web):
+        admin_web.ir("/admin/sucursales")
+        admin_web.boton("Registrar Sucursal").click()
+        admin_web.esperar("#sucursalModal.show")
+        guardar = admin_web.d.find_element(By.XPATH, "//div[@id='sucursalModal']//button[contains(normalize-space(.), 'Guardar')]")
+        admin_web.escribir("#email", "correo-sin-arroba")
+        WebDriverWait(admin_web.d, 10).until(
+            lambda d: "is-invalid" in d.find_element(By.ID, "email").get_attribute("class")
+        )
+        assert not guardar.is_enabled()
+
+    def test_sucursales_menu_exportar_reporte(self, admin_web):
+        admin_web.ir("/admin/sucursales")
+        admin_web.clic(admin_web.boton("Exportar Reporte"))
+        WebDriverWait(admin_web.d, 10).until(
+            lambda d: len(d.find_elements(By.CSS_SELECTOR, ".dropdown-menu.show .dropdown-item")) >= 3
+        )

@@ -81,3 +81,21 @@ class TestInterfazMecanicos:
         admin_web.clic(fila.find_element(By.CSS_SELECTOR, "button[title='Eliminar Mecánico']"))
         admin_web.clic(admin_web.esperar(".swal2-confirm"))
         admin_web.esperar_toast("success")
+
+    def test_mecanicos_validacion_negativa_cedula_invalida(self, admin_web):
+        admin_web.ir("/admin/mechanics")
+        admin_web.boton("Registrar Mecánico").click()
+        admin_web.esperar("#mechanicModal.show")
+        guardar = admin_web.d.find_element(By.XPATH, "//div[@id='mechanicModal']//button[contains(normalize-space(.), 'Guardar')]")
+        admin_web.escribir("#cedula", "12")
+        WebDriverWait(admin_web.d, 10).until(
+            lambda d: "is-invalid" in d.find_element(By.ID, "cedula").get_attribute("class")
+        )
+        assert not guardar.is_enabled()
+
+    def test_mecanicos_menu_exportar_reporte(self, admin_web):
+        admin_web.ir("/admin/mechanics")
+        admin_web.clic(admin_web.boton("Exportar Reporte"))
+        WebDriverWait(admin_web.d, 10).until(
+            lambda d: len(d.find_elements(By.CSS_SELECTOR, ".dropdown-menu.show .dropdown-item")) >= 3
+        )

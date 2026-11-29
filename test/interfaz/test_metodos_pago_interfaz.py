@@ -63,3 +63,21 @@ class TestInterfazMetodosPago:
         admin_web.clic(admin_web.esperar("#paymentMethodBody button[title='Eliminar método de pago']"))
         admin_web.clic(admin_web.esperar(".swal2-confirm"))
         admin_web.esperar_toast("success")
+
+    def test_metodos_pago_validacion_negativa_nombre_corto(self, admin_web):
+        admin_web.ir("/admin/payment_methods")
+        admin_web.boton("Registrar Método de Pago").click()
+        admin_web.esperar("#paymentMethodModal.show")
+        guardar = admin_web.d.find_element(By.XPATH, "//div[@id='paymentMethodModal']//button[contains(normalize-space(.), 'Guardar')]")
+        admin_web.escribir("#nombre", "A")
+        WebDriverWait(admin_web.d, 10).until(
+            lambda d: "is-invalid" in d.find_element(By.ID, "nombre").get_attribute("class")
+        )
+        assert not guardar.is_enabled()
+
+    def test_metodos_pago_menu_exportar_reporte(self, admin_web):
+        admin_web.ir("/admin/payment_methods")
+        admin_web.clic(admin_web.boton("Exportar Reporte"))
+        WebDriverWait(admin_web.d, 10).until(
+            lambda d: len(d.find_elements(By.CSS_SELECTOR, ".dropdown-menu.show .dropdown-item")) >= 3
+        )

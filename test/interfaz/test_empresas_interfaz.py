@@ -115,3 +115,31 @@ class TestInterfazEmpresas:
         WebDriverWait(admin_web.d, 10).until(lambda d: g_veh.is_enabled())
         admin_web.clic(g_veh)
         admin_web.esperar_toast("success")
+
+    def test_empresas_validacion_negativa_rif_invalido(self, admin_web):
+        admin_web.ir("/admin/companies")
+        admin_web.boton("Registrar Empresa").click()
+        admin_web.esperar("#companyModal.show")
+        guardar = admin_web.d.find_element(By.XPATH, "//div[@id='companyModal']//button[contains(normalize-space(.), 'Guardar')]")
+        admin_web.escribir("#fRif", "123")
+        WebDriverWait(admin_web.d, 10).until(
+            lambda d: "is-invalid" in d.find_element(By.ID, "fRif").get_attribute("class")
+        )
+        assert not guardar.is_enabled()
+
+    def test_empresas_navegar_pestanas_detalle(self, admin_web):
+        rif = str(300000000 + uuid.uuid4().int % 90000000)
+        razon = f"TabsEmp {_letras(5)} CA".title()
+        _crear_y_buscar_empresa(admin_web, rif, razon)
+        admin_web.clic(admin_web.esperar("#companiesTableBody tr td"))
+        for href in ("#tabRepresentantes", "#tabOrdenes", "#tabFlota"):
+            tab = admin_web.esperar(f"a[href='{href}']")
+            admin_web.clic(tab)
+            WebDriverWait(admin_web.d, 10).until(lambda d, h=href: "active" in d.find_element(By.CSS_SELECTOR, f"a[href='{h}']").get_attribute("class"))
+
+    def test_empresas_menu_exportar_reporte(self, admin_web):
+        admin_web.ir("/admin/companies")
+        admin_web.clic(admin_web.boton("Exportar Reporte"))
+        WebDriverWait(admin_web.d, 10).until(
+            lambda d: len(d.find_elements(By.CSS_SELECTOR, ".dropdown-menu.show .dropdown-item")) >= 3
+        )

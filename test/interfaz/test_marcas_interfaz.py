@@ -81,3 +81,21 @@ class TestInterfazMarcas:
         admin_web.clic(admin_web.esperar("#brandBody button[title='Eliminar Marca']"))
         admin_web.clic(admin_web.esperar(".swal2-confirm"))
         admin_web.esperar_toast("success")
+
+    def test_marcas_validacion_negativa_nombre_invalido(self, admin_web):
+        admin_web.ir("/admin/brands")
+        admin_web.boton("Registrar Marca").click()
+        admin_web.esperar("#brandModal.show")
+        guardar = admin_web.d.find_element(By.XPATH, "//div[@id='brandModal']//button[contains(normalize-space(.), 'Guardar')]")
+        admin_web.escribir("#nombre", "A")
+        WebDriverWait(admin_web.d, 10).until(
+            lambda d: "is-invalid" in d.find_element(By.ID, "nombre").get_attribute("class")
+        )
+        assert not guardar.is_enabled()
+
+    def test_marcas_menu_exportar_reporte(self, admin_web):
+        admin_web.ir("/admin/brands")
+        admin_web.clic(admin_web.boton("Exportar Reporte"))
+        WebDriverWait(admin_web.d, 10).until(
+            lambda d: len(d.find_elements(By.CSS_SELECTOR, ".dropdown-menu.show .dropdown-item")) >= 3
+        )
