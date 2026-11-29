@@ -20,7 +20,12 @@ CAPTURAS = os.getenv("CAPTURAS_INTERFAZ", "").strip()
 def driver():
     opciones = webdriver.ChromeOptions()
     opciones.browser_version = os.getenv("SELENIUM_CHROME_VERSION", "stable")
-    for arg in ("--headless=new", "--window-size=1366,768", "--disable-gpu", "--no-sandbox", "--lang=es"):
+    default_headless = "1" if os.getenv("CI") else "0"
+    headless = os.getenv("SELENIUM_HEADLESS", default_headless).strip().lower() in ("1", "true", "yes")
+    args = ["--window-size=1366,768", "--disable-gpu", "--no-sandbox", "--lang=es"]
+    if headless:
+        args.insert(0, "--headless=new")
+    for arg in args:
         opciones.add_argument(arg)
     try:
         navegador = webdriver.Chrome(options=opciones)
