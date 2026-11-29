@@ -321,7 +321,7 @@ class VehicleModel(Connection):
 
     def _search(self, query):
         q = f"%{query}%"
-        return self.fetch_all("transalca", VEHICLE_SEARCH_SQL, (q, q, q, q))
+        return self.fetch_all("transalca", VEHICLE_SEARCH_SQL, (q, q, q, q, q))
 
     def _get_cauchos(self, vid):
         v = self.fetch_one("transalca",
