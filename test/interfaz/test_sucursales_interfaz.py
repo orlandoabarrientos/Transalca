@@ -15,7 +15,7 @@ def _crear_y_buscar_sucursal(admin_web, nombre):
     admin_web.esperar("#sucursalModal.show")
     admin_web.escribir("#nombre", nombre)
     admin_web.escribir("#direccion", "Av Lara Este")
-    admin_web.escribir("#telefono", "04141234567")
+    admin_web.escribir_telefono("#telefono_prefijo", "#telefono", "0414", "1234567")
     admin_web.escribir("#email", f"suc.{_letras()}@transalca.test")
     guardar = admin_web.d.find_element(By.XPATH, "//div[@id='sucursalModal']//button[contains(normalize-space(.), 'Guardar')]")
     WebDriverWait(admin_web.d, 10).until(lambda d: guardar.is_enabled())
@@ -35,6 +35,7 @@ class TestInterfazSucursales:
         admin_web.esperar("#sucursalModal.show")
         assert admin_web.esperar("#nombre").is_displayed()
         assert admin_web.esperar("#direccion").is_displayed()
+        assert admin_web.esperar("#telefono_prefijo").is_displayed()
         assert admin_web.esperar("#telefono").is_displayed()
 
     def test_sucursales_registrar_y_ver_en_tabla(self, admin_web):

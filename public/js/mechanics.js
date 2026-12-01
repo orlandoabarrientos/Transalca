@@ -1,6 +1,6 @@
 let mechanicCedulaTimer = null;
 
-$(document).ready(function() {
+$(document).ready(function () {
     $('#sidebarContainer').load('/components/admin_sidebar.html', () => {
         document.querySelector('[data-page="mechanics"]')?.classList.add('active');
     });
@@ -11,7 +11,8 @@ $(document).ready(function() {
         apellido: { required: true, minLength: 2, maxLength: 30, pattern: /^[A-Za-zÁÉÍÓÚáéíóúÑñ ]+$/, requiredMsg: 'El apellido es obligatorio', patternMsg: 'El apellido solo puede contener letras', maxLengthMsg: 'El apellido no puede superar los 30 caracteres.' },
         cedula_prefijo: { required: true, custom: v => ['V', 'E', 'J', 'G', 'P'].includes(v), customMsg: 'El valor seleccionado no es válido. Recargue la página e inténtelo nuevamente.' },
         cedula: { required: true, pattern: /^\d{7,8}$/, maxLength: 8, requiredMsg: 'La cédula es obligatoria.', patternMsg: 'La cédula debe tener 7 u 8 dígitos.', maxLengthMsg: 'La cédula no puede superar los 8 caracteres.' },
-        telefono: { pattern: /^$|^04\d{9}$/, maxLength: 11, patternMsg: 'Debe tener 11 dígitos y comenzar por 04', maxLengthMsg: 'El teléfono no puede superar los 11 caracteres.' },
+        telefono_prefijo: { required: true, custom: v => PHONE_PREFIXES.includes(v), customMsg: 'El valor seleccionado no es válido. Recargue la página e inténtelo nuevamente.' },
+        telefono: { pattern: /^$|^\d{7}$/, maxLength: 7, patternMsg: 'Debe tener 7 dígitos', maxLengthMsg: 'El teléfono debe tener 7 dígitos.' },
         especialidad: { maxLength: 50, maxLengthMsg: 'La especialidad no puede superar los 50 caracteres.' }
     });
     Validator.setupRealtime('mechanicForm');
@@ -28,7 +29,7 @@ function loadData() {
                 allData: res.data || [],
                 itemName: 'mecánicos',
                 renderRow: (m) => {
-                    const actionBtn = m.total_servicios > 0 
+                    const actionBtn = m.total_servicios > 0
                         ? `<button class="btn btn-icon btn-sm btn-outline-danger" onclick="deleteData('${encodeURIComponent(m.cedula)}', true)" title="Eliminar Mecánico"><i class="bi bi-trash"></i></button>`
                         : `<button class="btn btn-icon btn-sm btn-warning" onclick="deleteData('${encodeURIComponent(m.cedula)}', false)" title="Eliminar Mecánico"><i class="bi bi-trash"></i></button>`;
                     return `<tr class="fade-in-up">
@@ -65,6 +66,7 @@ function openModal(cedula = null) {
     Validator.clearForm('mechanicForm');
     document.getElementById('mechanicOldCedula').value = cedula ? decodeURIComponent(cedula) : '';
     setDocumentFields('cedula_prefijo', 'cedula', cedula ? decodeURIComponent(cedula) : '', 'V');
+    setPhoneFields('telefono_prefijo', 'telefono', '');
     document.getElementById('modalTitle').textContent = cedula ? 'Modificar Mecánico' : 'Registrar Mecánico';
     new bootstrap.Modal(document.getElementById('mechanicModal')).show();
     Validator.initTracking('mechanicForm');
@@ -80,7 +82,7 @@ function editData(cedula) {
         document.getElementById('nombre').value = m.nombre || '';
         document.getElementById('apellido').value = m.apellido || '';
         setDocumentFields('cedula_prefijo', 'cedula', m.cedula || '', 'V');
-        document.getElementById('telefono').value = m.telefono || '';
+        setPhoneFields('telefono_prefijo', 'telefono', m.telefono || '');
         document.getElementById('especialidad').value = m.especialidad || '';
         document.getElementById('modalTitle').textContent = 'Modificar Mecánico';
         new bootstrap.Modal(document.getElementById('mechanicModal')).show();
@@ -97,7 +99,7 @@ function saveData() {
     formData.append('apellido', document.getElementById('apellido').value);
     formData.append('cedula_prefijo', document.getElementById('cedula_prefijo').value);
     formData.append('cedula', buildDocumentValue('cedula_prefijo', 'cedula'));
-    formData.append('telefono', document.getElementById('telefono').value);
+    formData.append('telefono', buildPhoneValue('telefono_prefijo', 'telefono'));
     formData.append('especialidad', document.getElementById('especialidad').value);
     const fileInput = document.getElementById('foto_perfil');
     if (fileInput && fileInput.files.length > 0) {

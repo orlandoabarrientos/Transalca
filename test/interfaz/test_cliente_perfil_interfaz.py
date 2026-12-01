@@ -30,6 +30,7 @@ class TestInterfazClientePerfil:
     def test_cliente_perfil_cargar_y_actualizar_datos(self, cliente_web):
         cliente_web.ir("/client/profile")
         WebDriverWait(cliente_web.d, 15).until(lambda d: d.find_element(By.ID, "fNombre").get_attribute("value") != "")
+        cliente_web.escribir_telefono("#fTelefonoPrefijo", "#fTelefono", "0422", "7654321")
         cliente_web.escribir("#fDireccion", "Urbanizacion del Este Barquisimeto")
         guardar = cliente_web.d.find_element(By.CSS_SELECTOR, "#profileForm button[type=submit]")
         cliente_web.clic(guardar)

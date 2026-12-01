@@ -14,7 +14,8 @@ $(document).ready(function() {
     loadData();
     Validator.setRules('sucursalForm', {
         nombre: { required: true, minLength: 3, maxLength: 30, requiredMsg: 'El nombre es requerido', minLengthMsg: 'Mínimo 3 caracteres', maxLengthMsg: 'El nombre no puede superar los 30 caracteres.' },
-        telefono: { pattern: /^$|^04\d{9}$/, maxLength: 11, patternMsg: 'Debe tener 11 dígitos y comenzar por 04', maxLengthMsg: 'El teléfono no puede superar los 11 caracteres.' },
+        telefono_prefijo: { required: true, custom: v => PHONE_PREFIXES.includes(v), customMsg: 'El valor seleccionado no es válido. Recargue la página e inténtelo nuevamente.' },
+        telefono: { pattern: /^$|^\d{7}$/, maxLength: 7, patternMsg: 'Debe tener 7 dígitos', maxLengthMsg: 'El teléfono debe tener 7 dígitos.' },
         email: { email: true, maxLength: 50, maxLengthMsg: 'El correo no puede superar los 50 caracteres.' },
         direccion: {
             maxLength: 40,
@@ -63,6 +64,7 @@ function loadData() {
 function openModal(id = null) {
     Validator.clearForm('sucursalForm');
     document.getElementById('sucursalId').value = id || '';
+    setPhoneFields('telefono_prefijo', 'telefono', '');
     document.getElementById('modalTitle').textContent = id ? 'Modificar Sucursal' : 'Registrar Sucursal';
     new bootstrap.Modal(document.getElementById('sucursalModal')).show();
     Validator.initTracking('sucursalForm');
@@ -75,7 +77,7 @@ function editData(id) {
         document.getElementById('sucursalId').value = s.id;
         document.getElementById('nombre').value = s.nombre;
         document.getElementById('direccion').value = s.direccion || '';
-        document.getElementById('telefono').value = s.telefono || '';
+        setPhoneFields('telefono_prefijo', 'telefono', s.telefono || '');
         document.getElementById('email').value = s.email || '';
         document.getElementById('modalTitle').textContent = 'Modificar Sucursal';
         new bootstrap.Modal(document.getElementById('sucursalModal')).show();
@@ -86,7 +88,7 @@ function editData(id) {
 function saveData() {
     if (!Validator.validate('sucursalForm')) return showToast('Corrija los errores','warning');
     const id = document.getElementById('sucursalId').value;
-    const data = { nombre: document.getElementById('nombre').value, direccion: document.getElementById('direccion').value, telefono: document.getElementById('telefono').value, email: document.getElementById('email').value };
+    const data = { nombre: document.getElementById('nombre').value, direccion: document.getElementById('direccion').value, telefono: buildPhoneValue('telefono_prefijo', 'telefono'), email: document.getElementById('email').value };
     const url = id ? `/api/sucursales/${id}` : '/api/sucursales/';
     const method = id ? 'PUT' : 'POST';
     const saveBtn = document.querySelector('#sucursalModal .btn-orange');

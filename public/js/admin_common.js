@@ -58,6 +58,43 @@ function buildRifValue(prefixId, numberId) {
     return prefix && number.length === 9 ? `${prefix}-${number.slice(0, 8)}-${number.slice(8)}` : '';
 }
 
+var PHONE_PREFIXES = ['0412', '0414', '0416', '0422', '0424', '0426'];
+
+function splitPhoneValue(value, defaultPrefix = '0412') {
+    let digits = String(value || '').replace(/\D/g, '');
+    if (!digits) return { prefix: defaultPrefix, number: '' };
+    if (digits.length === 12 && digits.startsWith('58')) {
+        digits = '0' + digits.slice(2);
+    } else if (digits.length === 10 && digits.startsWith('4')) {
+        digits = '0' + digits;
+    }
+    if (digits.length > 7) {
+        const candidate = digits.slice(0, 4);
+        if (PHONE_PREFIXES.includes(candidate)) {
+            return { prefix: candidate, number: digits.slice(4, 11) };
+        }
+        if (digits.startsWith('04')) {
+            return { prefix: defaultPrefix, number: digits.slice(4, 11) };
+        }
+    }
+    return { prefix: defaultPrefix, number: digits.slice(0, 7) };
+}
+
+function setPhoneFields(prefixId, numberId, value, defaultPrefix = '0412') {
+    const phone = splitPhoneValue(value, defaultPrefix);
+    const prefix = document.getElementById(prefixId);
+    const number = document.getElementById(numberId);
+    if (prefix) prefix.value = PHONE_PREFIXES.includes(phone.prefix) ? phone.prefix : defaultPrefix;
+    if (number) number.value = phone.number || '';
+}
+
+function buildPhoneValue(prefixId, numberId) {
+    const prefix = (document.getElementById(prefixId)?.value || '').trim();
+    const number = (document.getElementById(numberId)?.value || '').replace(/\D/g, '');
+    if (!number) return '';
+    return PHONE_PREFIXES.includes(prefix) ? `${prefix}${number}` : '';
+}
+
 function cssEscapeValue(value) {
     if (typeof CSS !== 'undefined' && CSS.escape) return CSS.escape(String(value));
     return String(value).replace(/["\\]/g, '\\$&');
@@ -121,6 +158,11 @@ function setFieldError(el, message) {
 function clearFieldError(el) {
     if (!el) return;
     el.classList.remove('is-invalid');
+    const inputGroup = el.closest('.input-group');
+    if (inputGroup && inputGroup.querySelector('.is-invalid')) {
+        syncSelect2ValidationState(el);
+        return;
+    }
     const feedback = getFieldFeedback(el);
     if (feedback) {
         feedback.textContent = '';
@@ -179,6 +221,10 @@ function validateSelectIntegrity(formId, select) {
         clearFieldError(select); select.classList.remove('is-valid'); return true;
     }
     if (!allowed.includes(value)) { setFieldError(select, SELECT_TAMPER_MESSAGE); return false; }
+    if (rule && typeof rule.custom === 'function' && !rule.custom(value)) {
+        setFieldError(select, rule.customMsg || SELECT_TAMPER_MESSAGE);
+        return false;
+    }
     select.classList.add('is-valid'); clearFieldError(select); return true;
 }
 
@@ -545,7 +591,7 @@ function hydrateAdminLayoutSync() {
 function installAdminComponentLoadInterceptor() {
     if (!window.jQuery || !window.jQuery.fn || window.jQuery.fn.__transalcaAdminLoadWrapped) return;
     const origLoad = window.jQuery.fn.load;
-    window.jQuery.fn.load = function(url, params, callback) {
+    window.jQuery.fn.load = function (url, params, callback) {
         const cb = typeof params === 'function' ? params : callback;
         if (typeof url === 'string') {
             if (url.includes('admin_sidebar.html')) {
@@ -555,7 +601,7 @@ function installAdminComponentLoadInterceptor() {
                     restoreSidebarScrollSync(sidebar);
                 }
                 if (typeof cb === 'function') {
-                    this.each(function() { cb.call(this, '', 'success', null); });
+                    this.each(function () { cb.call(this, '', 'success', null); });
                 }
                 return this;
             }
@@ -563,7 +609,7 @@ function installAdminComponentLoadInterceptor() {
                 hydrateAdminNavbarSync();
                 initAdminNavbar();
                 if (typeof cb === 'function') {
-                    this.each(function() { cb.call(this, '', 'success', null); });
+                    this.each(function () { cb.call(this, '', 'success', null); });
                 }
                 return this;
             }
@@ -746,13 +792,13 @@ function dismissToast(toast) {
 function installSweetAlertDefaults() {
     if (!window.Swal || window.Swal.__transalcaDefaults) return;
     const originalFire = window.Swal.fire.bind(window.Swal);
-    window.Swal.fire = function(options, ...args) {
+    window.Swal.fire = function (options, ...args) {
         if (typeof options === 'object' && options) {
             if (!options.showCancelButton && !options.timer) {
                 options = { timer: 5000, timerProgressBar: true, showConfirmButton: true, ...options };
             }
             const originalDidClose = options.didClose;
-            options.didClose = function(...closeArgs) {
+            options.didClose = function (...closeArgs) {
                 if (typeof originalDidClose === 'function') {
                     originalDidClose.apply(this, closeArgs);
                 }
@@ -1227,6 +1273,22 @@ function bindInputGuards() {
         const clean = sanitizeNumericValue(input.value, mode);
         if (input.value !== clean) input.value = clean;
     });
+    document.body.addEventListener('paste', event => {
+        const input = event.target.closest?.('input');
+        if (!input || inputNumericMode(input) !== 'phone') return;
+        const group = input.closest('.input-group');
+        const prefixSelect = group?.querySelector('select');
+        if (!prefixSelect) return;
+        const pasted = (event.clipboardData || window.clipboardData)?.getData('text') || '';
+        const parsed = splitPhoneValue(pasted, '');
+        if (parsed.prefix && PHONE_PREFIXES.includes(parsed.prefix) && parsed.number) {
+            event.preventDefault();
+            prefixSelect.value = parsed.prefix;
+            input.value = parsed.number;
+            prefixSelect.dispatchEvent(new Event('change', { bubbles: true }));
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+    });
 }
 
 const formDrafts = {};
@@ -1638,8 +1700,8 @@ class TablePaginator {
         if (!el) {
             const card = this.element.closest('.card') || this.element.parentElement;
             el = card?.previousElementSibling?.querySelector?.('input[type="search"], input[id*="search" i], .auto-table-search, input[placeholder*="buscar" i]') ||
-                 card?.querySelector?.('input[id*="search" i], input[name*="search" i], .table-search-input, input[placeholder*="buscar" i]') ||
-                 document.querySelector('.content-area input[type="search"], .content-area input[id*="search" i], .content-area .auto-table-search');
+                card?.querySelector?.('input[id*="search" i], input[name*="search" i], .table-search-input, input[placeholder*="buscar" i]') ||
+                document.querySelector('.content-area input[type="search"], .content-area input[id*="search" i], .content-area .auto-table-search');
         }
         if (el) {
             this.searchInput = el;
@@ -1712,7 +1774,7 @@ class TablePaginator {
                             } else if (rowRes instanceof HTMLElement) {
                                 renderedText = (rowRes.innerText || rowRes.textContent || '').toLowerCase();
                             }
-                        } catch (e) {}
+                        } catch (e) { }
                     }
 
                     const combinedText = `${objText} ${renderedText}`;
@@ -2183,7 +2245,7 @@ async function loadExchangeRatesCached(force = false) {
             window.TransalcaRates = cached.data;
             return cached.data;
         }
-    } catch (e) {}
+    } catch (e) { }
     if (!force && ratesFetchPromise) return ratesFetchPromise;
     ratesFetchPromise = (async () => {
         try {
@@ -2581,13 +2643,13 @@ function renderAdminNotificationsDom(list) {
         return;
     }
     container.innerHTML = safeList.slice(0, 8).map(n => {
-        const icons = { mantenimiento:'bi-wrench', aceite:'bi-droplet', ticket:'bi-ticket', promocion:'bi-gift', sistema:'bi-gear', combustible:'bi-fuel-pump', filtro:'bi-filter', refrigerante:'bi-snow', caucho:'bi-circle' };
+        const icons = { mantenimiento: 'bi-wrench', aceite: 'bi-droplet', ticket: 'bi-ticket', promocion: 'bi-gift', sistema: 'bi-gear', combustible: 'bi-fuel-pump', filtro: 'bi-filter', refrigerante: 'bi-snow', caucho: 'bi-circle' };
         const icon = icons[n.tipo] || 'bi-bell';
         const bg = n.leida ? '' : 'background:rgba(var(--bs-primary-rgb),0.05);';
         const title = escapeHtml(n.titulo || n.mensaje || 'Notificacion');
         const message = escapeHtml(n.mensaje ? String(n.mensaje).substring(0, 60) : '');
         const created = escapeHtml(n.created_at || '');
-        return `<div class="px-3 py-2 border-bottom" style="font-size:0.8rem;cursor:pointer;${bg}" data-admin-notification-id="${Number(n.id) || 0}"><div class="d-flex gap-2"><i class="bi ${icon}" style="color:var(--primary);font-size:0.95rem;margin-top:2px;"></i><div><div style="font-weight:${n.leida?'400':'600'};">${title}</div><div class="text-muted" style="font-size:0.7rem;">${message}</div><div class="text-muted" style="font-size:0.65rem;">${created}</div></div></div></div>`;
+        return `<div class="px-3 py-2 border-bottom" style="font-size:0.8rem;cursor:pointer;${bg}" data-admin-notification-id="${Number(n.id) || 0}"><div class="d-flex gap-2"><i class="bi ${icon}" style="color:var(--primary);font-size:0.95rem;margin-top:2px;"></i><div><div style="font-weight:${n.leida ? '400' : '600'};">${title}</div><div class="text-muted" style="font-size:0.7rem;">${message}</div><div class="text-muted" style="font-size:0.65rem;">${created}</div></div></div></div>`;
     }).join('');
 }
 

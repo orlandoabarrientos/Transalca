@@ -915,3 +915,40 @@ function confirmAction(message, callback, options = {}) {
     }, { once: true });
     modal.show();
 }
+
+var PHONE_PREFIXES = ['0412', '0414', '0416', '0422', '0424', '0426'];
+
+function splitPhoneValue(value, defaultPrefix = '0412') {
+    let digits = String(value || '').replace(/\D/g, '');
+    if (!digits) return { prefix: defaultPrefix, number: '' };
+    if (digits.length === 12 && digits.startsWith('58')) {
+        digits = '0' + digits.slice(2);
+    } else if (digits.length === 10 && digits.startsWith('4')) {
+        digits = '0' + digits;
+    }
+    if (digits.length > 7) {
+        const candidate = digits.slice(0, 4);
+        if (PHONE_PREFIXES.includes(candidate)) {
+            return { prefix: candidate, number: digits.slice(4, 11) };
+        }
+        if (digits.startsWith('04')) {
+            return { prefix: defaultPrefix, number: digits.slice(4, 11) };
+        }
+    }
+    return { prefix: defaultPrefix, number: digits.slice(0, 7) };
+}
+
+function setPhoneFields(prefixId, numberId, value, defaultPrefix = '0412') {
+    const phone = splitPhoneValue(value, defaultPrefix);
+    const prefix = document.getElementById(prefixId);
+    const number = document.getElementById(numberId);
+    if (prefix) prefix.value = PHONE_PREFIXES.includes(phone.prefix) ? phone.prefix : defaultPrefix;
+    if (number) number.value = phone.number || '';
+}
+
+function buildPhoneValue(prefixId, numberId) {
+    const prefix = (document.getElementById(prefixId)?.value || '').trim();
+    const number = (document.getElementById(numberId)?.value || '').replace(/\D/g, '');
+    if (!number) return '';
+    return PHONE_PREFIXES.includes(prefix) ? `${prefix}${number}` : '';
+}

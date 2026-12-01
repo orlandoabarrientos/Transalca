@@ -6,7 +6,8 @@ $(document).ready(function() {
     Validator.setRules('profileForm', {
         nombre: { required: true, minLength: 2, maxLength: 30, requiredMsg: 'El nombre es requerido', minLengthMsg: 'Mínimo 2 caracteres', maxLengthMsg: 'El nombre no puede superar los 30 caracteres.' },
         apellido: { required: true, minLength: 2, maxLength: 30, requiredMsg: 'El apellido es requerido', minLengthMsg: 'Mínimo 2 caracteres', maxLengthMsg: 'El apellido no puede superar los 30 caracteres.' },
-        telefono: { pattern: /^$|^04\d{9}$/, maxLength: 11, patternMsg: 'Debe tener 11 dígitos y comenzar por 04', maxLengthMsg: 'El teléfono no puede superar los 11 caracteres.' }
+        telefono_prefijo: { required: true, custom: v => PHONE_PREFIXES.includes(v), customMsg: 'El valor seleccionado no es válido. Recargue la página e inténtelo nuevamente.' },
+        telefono: { pattern: /^$|^\d{7}$/, maxLength: 7, patternMsg: 'Debe tener 7 dígitos', maxLengthMsg: 'El teléfono debe tener 7 dígitos.' }
     });
     Validator.setRules('passwordForm', {
         old_password: { required: true, requiredMsg: 'Ingrese contraseña actual' },
@@ -24,7 +25,7 @@ async function loadProfile() {
             const u = res.data;
             document.getElementById('nombre').value = u.nombre||'';
             document.getElementById('apellido').value = u.apellido||'';
-            document.getElementById('telefono').value = u.telefono||'';
+            setPhoneFields('telefono_prefijo', 'telefono', u.telefono||'');
             document.getElementById('direccion').value = u.direccion||'';
             document.getElementById('profileName').textContent = `${u.nombre} ${u.apellido}`;
             document.getElementById('profileEmail').textContent = u.email;
@@ -37,7 +38,7 @@ async function loadProfile() {
 
 function saveProfile() {
     if (!Validator.validate('profileForm')) return showToast('Corrija errores','warning');
-    const data = { nombre: document.getElementById('nombre').value, apellido: document.getElementById('apellido').value, telefono: document.getElementById('telefono').value, direccion: document.getElementById('direccion').value };
+    const data = { nombre: document.getElementById('nombre').value, apellido: document.getElementById('apellido').value, telefono: buildPhoneValue('telefono_prefijo', 'telefono'), direccion: document.getElementById('direccion').value };
     const saveBtn = document.getElementById('btnSaveProfile');
     setButtonLoading(saveBtn, true, 'Guardando...');
     apiCall('/api/profile/', 'PUT', data).then(res => {

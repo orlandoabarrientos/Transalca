@@ -21,7 +21,8 @@ $(document).ready(function () {
         fCedula: { required: true, pattern: /^\d{7,8}$/, maxLength: 8, requiredMsg: 'Cédula requerida', patternMsg: 'La cédula debe tener 7 u 8 dígitos', maxLengthMsg: 'La cédula no puede superar los 8 caracteres.' },
         fNombre: { required: true, pattern: /^[^\W\d_]+(?:[ '\-][^\W\d_]+)*$/u, maxLength: 30, requiredMsg: 'Nombre requerido', patternMsg: 'Solo letras y espacios', maxLengthMsg: 'El nombre no puede superar los 30 caracteres.' },
         fApellido: { pattern: /^$|^[^\W\d_]+(?:[ '\-][^\W\d_]+)*$/u, maxLength: 30, patternMsg: 'Solo letras y espacios', maxLengthMsg: 'El apellido no puede superar los 30 caracteres.' },
-        fTelefono: { required: true, pattern: /^04\d{9}$/, maxLength: 11, requiredMsg: 'Teléfono requerido', patternMsg: 'Debe tener 11 dígitos y comenzar por 04', maxLengthMsg: 'El teléfono no puede superar los 11 caracteres.' },
+        fTelefonoPrefijo: { required: true, custom: v => PHONE_PREFIXES.includes(v), customMsg: 'El valor seleccionado no es válido. Recargue la página e inténtelo nuevamente.' },
+        fTelefono: { required: true, pattern: /^\d{7}$/, maxLength: 7, requiredMsg: 'Teléfono requerido', patternMsg: 'Debe tener 7 dígitos', maxLengthMsg: 'El teléfono debe tener 7 dígitos.' },
         fEmail: { email: true, maxLength: 50, maxLengthMsg: 'El correo no puede superar los 50 caracteres.' },
         fDireccion: { maxLength: 40, maxLengthMsg: 'La dirección no puede superar los 40 caracteres.' }
     });
@@ -72,7 +73,7 @@ async function validateUniqueVehiclePlaca() {
         delete input.dataset.externalError;
         clearFieldError(input);
         updateFormSubmitState('vehicleForm');
-    } catch (e) {}
+    } catch (e) { }
     return true;
 }
 
@@ -234,6 +235,7 @@ function showCreateModal() {
     $('#editCedula').val('');
     $('#fCedulaPrefijo').val('V').prop('disabled', false);
     $('#fCedula').prop('disabled', false);
+    setPhoneFields('fTelefonoPrefijo', 'fTelefono', '');
     new bootstrap.Modal('#clientModal').show();
     Validator.initTracking('clientForm');
 }
@@ -249,7 +251,7 @@ function editClient(cedula) {
         $('#fCedula').prop('disabled', true);
         $('#fNombre').val(c.nombre);
         $('#fApellido').val(c.apellido);
-        $('#fTelefono').val(c.telefono);
+        setPhoneFields('fTelefonoPrefijo', 'fTelefono', c.telefono || '');
         $('#fEmail').val(c.email);
         document.getElementById('fEmail').dataset.originalEmail = (c.email || '').trim().toLowerCase();
         $('#fDireccion').val(c.direccion);
@@ -269,7 +271,7 @@ function saveClient() {
         cedula: buildDocumentValue('fCedulaPrefijo', 'fCedula'),
         nombre: $('#fNombre').val(),
         apellido: $('#fApellido').val(),
-        telefono: $('#fTelefono').val(),
+        telefono: buildPhoneValue('fTelefonoPrefijo', 'fTelefono'),
         email: $('#fEmail').val(),
         direccion: $('#fDireccion').val()
     };
@@ -278,7 +280,8 @@ function saveClient() {
     const btn = document.querySelector('#clientModal .modal-footer .btn-orange');
     setButtonLoading(btn, true, 'Guardando...');
 
-    $.ajax({ url, type: method, contentType: 'application/json', data: JSON.stringify(data),
+    $.ajax({
+        url, type: method, contentType: 'application/json', data: JSON.stringify(data),
         success: function (r) {
             showToast(r.message, 'success');
             Validator.clearForm('clientForm');
@@ -297,7 +300,8 @@ function saveClient() {
 
 function toggleClient(cedula) {
     confirmAction('¿Estás seguro de que deseas eliminar este cliente?', () => {
-        $.ajax({ url: `/api/clients/${cedula}/toggle`, type: 'PUT',
+        $.ajax({
+            url: `/api/clients/${cedula}/toggle`, type: 'PUT',
             success: function (r) { showToast(r.message, 'success'); loadClients(); loadStats(); },
             error: function (x) { showToast(x.responseJSON?.message || 'No se pudo eliminar el cliente', 'error'); }
         });
@@ -346,7 +350,8 @@ function deleteVehicle(vid) {
     if (!currentCedula) return;
     vid = decodeURIComponent(vid);
     confirmAction('¿Estás seguro de que deseas eliminar este vehículo?', () => {
-        $.ajax({ url: `/api/clients/${currentCedula}/vehicles/${encodeURIComponent(vid)}`, type: 'DELETE',
+        $.ajax({
+            url: `/api/clients/${currentCedula}/vehicles/${encodeURIComponent(vid)}`, type: 'DELETE',
             success: function (r) {
                 showToast(r.message, 'success');
                 showDetail(currentCedula);
@@ -450,7 +455,7 @@ async function validateUniqueClientCedula() {
         delete input.dataset.externalError;
         clearFieldError(input);
         updateFormSubmitState('clientForm');
-    } catch (e) {}
+    } catch (e) { }
     return true;
 }
 
@@ -497,7 +502,7 @@ async function validateUniqueClientEmail() {
             clearFieldError(input);
         }
         updateFormSubmitState('clientForm');
-    } catch (e) {}
+    } catch (e) { }
     return true;
 }
 

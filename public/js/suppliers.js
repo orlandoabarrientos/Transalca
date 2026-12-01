@@ -12,7 +12,8 @@ $(document).ready(function() {
         rif_prefijo: { required: true, custom: v => ['J', 'G', 'V', 'E', 'P'].includes(v), customMsg: 'El valor seleccionado no es válido. Recargue la página e inténtelo nuevamente.' },
         rif: { required: true, pattern: /^\d{9}$/, maxLength: 9, requiredMsg: 'El RIF es obligatorio.', patternMsg: 'El RIF debe tener 9 dígitos.', maxLengthMsg: 'El RIF no puede superar los 9 caracteres.' },
         email: { email: true, maxLength: 50, maxLengthMsg: 'El correo no puede superar los 50 caracteres.' },
-        telefono: { pattern: /^$|^04\d{9}$/, maxLength: 11, patternMsg: 'Debe tener 11 dígitos y comenzar por 04', maxLengthMsg: 'El teléfono no puede superar los 11 caracteres.' },
+        telefono_prefijo: { required: true, custom: v => PHONE_PREFIXES.includes(v), customMsg: 'El valor seleccionado no es válido. Recargue la página e inténtelo nuevamente.' },
+        telefono: { pattern: /^$|^\d{7}$/, maxLength: 7, patternMsg: 'Debe tener 7 dígitos', maxLengthMsg: 'El teléfono debe tener 7 dígitos.' },
         direccion: {
             maxLength: 40,
             maxLengthMsg: 'La dirección no puede superar los 40 caracteres.',
@@ -96,6 +97,7 @@ function openModal(rif = null) {
     Validator.clearForm('supplierForm');
     document.getElementById('supplierOldRif').value = rif ? decodeURIComponent(rif) : '';
     setRifFields('rif_prefijo', 'rif', rif ? decodeURIComponent(rif) : '', 'J');
+    setPhoneFields('telefono_prefijo', 'telefono', '');
     document.getElementById('modalTitle').textContent = rif ? 'Modificar Proveedor' : 'Registrar Proveedor';
     new bootstrap.Modal(document.getElementById('supplierModal')).show();
     Validator.initTracking('supplierForm');
@@ -110,7 +112,7 @@ function editData(rif) {
         document.getElementById('supplierOldRif').value = s.rif;
         document.getElementById('nombre').value = s.nombre || '';
         setRifFields('rif_prefijo', 'rif', s.rif || '', 'J');
-        document.getElementById('telefono').value = s.telefono || '';
+        setPhoneFields('telefono_prefijo', 'telefono', s.telefono || '');
         document.getElementById('email').value = s.email || '';
         document.getElementById('direccion').value = s.direccion || '';
         document.getElementById('modalTitle').textContent = 'Modificar Proveedor';
@@ -126,7 +128,7 @@ function saveData() {
         nombre: document.getElementById('nombre').value,
         rif_prefijo: document.getElementById('rif_prefijo').value,
         rif: buildRifValue('rif_prefijo', 'rif'),
-        telefono: document.getElementById('telefono').value,
+        telefono: buildPhoneValue('telefono_prefijo', 'telefono'),
         email: document.getElementById('email').value,
         direccion: document.getElementById('direccion').value
     };

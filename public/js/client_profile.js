@@ -1,4 +1,5 @@
 const PHONE_REGEX_PROFILE = /^04\d{9}$/;
+const PHONE_NUMBER_REGEX_PROFILE = /^\d{7}$/;
 const ALLOWED_FUEL_TYPES = ['gasolina', 'gasoil', 'otro'];
 const Validator = {
     rules: {},
@@ -104,17 +105,37 @@ const Validator = {
             delete field.dataset.externalError;
         }
 
-        let feedback = field.nextElementSibling;
-        while (feedback && !feedback.classList.contains('invalid-feedback')) {
-            feedback = feedback.nextElementSibling;
+        const inputGroup = field.closest('.input-group');
+        if (!message && inputGroup && inputGroup.querySelector('.is-invalid')) {
+            return;
         }
-        if (!feedback && field.parentElement) {
-            feedback = field.parentElement.querySelector(':scope > .invalid-feedback') || field.parentElement.querySelector('.invalid-feedback');
-        }
-        if (!feedback && field.parentElement) {
-            feedback = document.createElement('div');
-            feedback.className = 'invalid-feedback';
-            field.parentElement.appendChild(feedback);
+        let feedback = null;
+        if (inputGroup) {
+            feedback = inputGroup.nextElementSibling;
+            while (feedback && !feedback.classList.contains('invalid-feedback')) {
+                feedback = feedback.nextElementSibling;
+            }
+            if (!feedback && inputGroup.parentElement) {
+                feedback = inputGroup.parentElement.querySelector(':scope > .invalid-feedback') || inputGroup.parentElement.querySelector('.invalid-feedback');
+            }
+            if (!feedback && inputGroup.parentElement) {
+                feedback = document.createElement('div');
+                feedback.className = 'invalid-feedback';
+                inputGroup.insertAdjacentElement('afterend', feedback);
+            }
+        } else {
+            feedback = field.nextElementSibling;
+            while (feedback && !feedback.classList.contains('invalid-feedback')) {
+                feedback = feedback.nextElementSibling;
+            }
+            if (!feedback && field.parentElement) {
+                feedback = field.parentElement.querySelector(':scope > .invalid-feedback') || field.parentElement.querySelector('.invalid-feedback');
+            }
+            if (!feedback && field.parentElement) {
+                feedback = document.createElement('div');
+                feedback.className = 'invalid-feedback';
+                field.parentElement.appendChild(feedback);
+            }
         }
         if (feedback) {
             feedback.textContent = message || '';
@@ -203,10 +224,29 @@ function bindProfileEvents() {
         updateFormSubmitState('vehicleForm');
     });
 
+    $('#fTelefono').on('input', function () {
+        const clean = this.value.replace(/\D/g, '').slice(0, 7);
+        if (this.value !== clean) this.value = clean;
+        delete this.dataset.externalError;
+    });
+    $('#fTelefono').on('paste', function (event) {
+        const pasted = (event.originalEvent?.clipboardData || window.clipboardData)?.getData('text') || '';
+        const parsed = splitPhoneValue(pasted, '');
+        if (parsed.prefix && PHONE_PREFIXES.includes(parsed.prefix) && parsed.number) {
+            event.preventDefault();
+            $('#fTelefonoPrefijo').val(parsed.prefix).trigger('change');
+            this.value = parsed.number;
+            delete this.dataset.externalError;
+            Validator.validateField('profileForm', 'fTelefono');
+            updateFormSubmitState('profileForm');
+        }
+    });
+
     Validator.setRules('profileForm', {
         fNombre: { required: true, minLength: 2, maxLength: 30, pattern: /^[A-Za-zÁÉÍÓÚáéíóúÑñ ]+$/, requiredMsg: 'El nombre es obligatorio', patternMsg: 'El nombre solo puede contener letras', maxLengthMsg: 'El nombre no puede superar los 30 caracteres.' },
         fApellido: { required: true, minLength: 2, maxLength: 30, pattern: /^[A-Za-zÁÉÍÓÚáéíóúÑñ ]+$/, requiredMsg: 'El apellido es obligatorio', patternMsg: 'El apellido solo puede contener letras', maxLengthMsg: 'El apellido no puede superar los 30 caracteres.' },
-        fTelefono: { required: true, pattern: PHONE_REGEX_PROFILE, maxLength: 11, requiredMsg: 'El telefono es obligatorio', patternMsg: 'Debe tener 11 digitos y comenzar por 04', maxLengthMsg: 'El teléfono no puede superar los 11 caracteres.' },
+        fTelefonoPrefijo: { required: true, custom: v => PHONE_PREFIXES.includes(v), customMsg: 'El valor seleccionado no es valido. Recargue la pagina e intentelo nuevamente.' },
+        fTelefono: { required: true, pattern: PHONE_NUMBER_REGEX_PROFILE, maxLength: 7, requiredMsg: 'El telefono es obligatorio', patternMsg: 'Debe tener 7 digitos', maxLengthMsg: 'El teléfono debe tener 7 dígitos.' },
         fDireccion: { maxLength: 40, maxLengthMsg: 'La dirección no puede superar los 40 caracteres.' }
     });
     Validator.setRules('vehicleForm', {
@@ -242,7 +282,7 @@ async function loadProfile() {
         clientProfileState.cedula = p.cedula || '';
         $('#fNombre').val(p.nombre || '');
         $('#fApellido').val(p.apellido || '');
-        $('#fTelefono').val(p.telefono || '');
+        setPhoneFields('fTelefonoPrefijo', 'fTelefono', p.telefono || '');
         $('#fDireccion').val(p.direccion || '');
         $('#profileName').text(`${p.nombre || ''} ${p.apellido || ''}`.trim());
         $('#profileEmail').text(p.email || '');
@@ -276,9 +316,9 @@ async function onSaveProfile(event) {
         showToast('Corrija los errores del formulario', 'warning');
         return;
     }
-    const telefono = ($('#fTelefono').val() || '').trim();
+    const telefono = buildPhoneValue('fTelefonoPrefijo', 'fTelefono');
     if (!PHONE_REGEX_PROFILE.test(telefono)) {
-        showToast('El telefono debe tener 11 digitos y comenzar por 04', 'error');
+        showToast('Seleccione un prefijo valido y escriba los 7 digitos del telefono', 'error');
         return;
     }
     const payload = {

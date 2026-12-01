@@ -111,6 +111,15 @@ class Navegador:
         campo.send_keys(valor)
         return campo
 
+    def escribir_telefono(self, prefijo_css, numero_css, prefijo, numero):
+        from selenium.webdriver.support.ui import Select
+        sel = Select(self.esperar(prefijo_css))
+        opciones = [opt.get_attribute("value") for opt in sel.options]
+        for valido in ("0412", "0414", "0416", "0422", "0424", "0426"):
+            assert valido in opciones, f"Falta prefijo telefonico {valido} en {prefijo_css}"
+        sel.select_by_value(prefijo)
+        return self.escribir(numero_css, numero)
+
     def login(self, email, clave):
         self.ir("/auth/login")
         self.escribir("#loginEmail", email)

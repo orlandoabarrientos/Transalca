@@ -15,7 +15,7 @@ def _crear_y_buscar_proveedor(admin_web, rif, nombre):
     admin_web.esperar("#supplierModal.show")
     admin_web.escribir("#nombre", nombre)
     admin_web.escribir("#rif", rif)
-    admin_web.escribir("#telefono", "04141234567")
+    admin_web.escribir_telefono("#telefono_prefijo", "#telefono", "0414", "1234567")
     admin_web.escribir("#email", f"prov.{_letras()}@transalca.test")
     admin_web.escribir("#direccion", "Av Industrial Barquisimeto")
     guardar = admin_web.d.find_element(By.XPATH, "//div[@id='supplierModal']//button[contains(normalize-space(.), 'Guardar')]")

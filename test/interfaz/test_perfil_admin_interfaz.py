@@ -8,11 +8,14 @@ class TestInterfazPerfilAdmin:
         assert "Gestionar Mi Perfil" in admin_web.esperar("h4").text
         WebDriverWait(admin_web.d, 15).until(lambda d: d.find_element(By.ID, "nombre").get_attribute("value") != "")
         assert admin_web.esperar("#profileForm").is_displayed()
+        assert admin_web.esperar("#telefono_prefijo").is_displayed()
+        assert admin_web.esperar("#telefono").is_displayed()
         assert admin_web.esperar("#passwordForm").is_displayed()
 
     def test_perfil_admin_actualizar_direccion(self, admin_web):
         admin_web.ir("/admin/profile")
         WebDriverWait(admin_web.d, 15).until(lambda d: d.find_element(By.ID, "nombre").get_attribute("value") != "")
+        admin_web.escribir_telefono("#telefono_prefijo", "#telefono", "0424", "1234567")
         admin_web.escribir("#direccion", "Barquisimeto Sede Central")
         guardar = admin_web.boton("Guardar Cambios")
         WebDriverWait(admin_web.d, 10).until(lambda d: guardar.is_enabled())

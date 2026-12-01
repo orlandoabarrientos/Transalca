@@ -18,7 +18,7 @@ def _asegurar_empresa_con_credito(admin_web):
     admin_web.escribir("#fRif", rif)
     admin_web.escribir("#fRazonSocial", razon)
     admin_web.escribir("#fSector", "Transporte")
-    admin_web.escribir("#fTelefono", "04141234567")
+    admin_web.escribir_telefono("#fTelefonoPrefijo", "#fTelefono", "0414", "1234567")
     admin_web.escribir("#fEmail", f"cred.{_letras()}@transalca.test")
     admin_web.escribir("#fDireccion", "Barquisimeto")
     admin_web.escribir("#fLimiteCredito", "5000")

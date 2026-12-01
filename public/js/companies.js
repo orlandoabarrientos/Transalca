@@ -15,7 +15,8 @@ $(document).ready(function () {
         fRazonSocial: { required: true, minLength: 2, maxLength: 60, requiredMsg: 'Razon social requerida', maxLengthMsg: 'La razón social no puede superar los 60 caracteres.' },
         fNombreComercial: { maxLength: 100, maxLengthMsg: 'El nombre comercial no puede superar los 100 caracteres.' },
         fSector: { maxLength: 50, maxLengthMsg: 'El sector no puede superar los 50 caracteres.' },
-        fTelefono: { required: true, pattern: /^04\d{9}$/, maxLength: 11, requiredMsg: 'Telefono requerido', patternMsg: 'Debe tener 11 digitos y comenzar por 04', maxLengthMsg: 'El teléfono no puede superar los 11 caracteres.' },
+        fTelefonoPrefijo: { required: true, custom: v => PHONE_PREFIXES.includes(v), customMsg: 'El valor seleccionado no es valido. Recargue la pagina e intentelo nuevamente.' },
+        fTelefono: { required: true, pattern: /^\d{7}$/, maxLength: 7, requiredMsg: 'Telefono requerido', patternMsg: 'Debe tener 7 digitos', maxLengthMsg: 'El teléfono debe tener 7 dígitos.' },
         fEmail: { email: true, maxLength: 50, maxLengthMsg: 'El correo no puede superar los 50 caracteres.' },
         fDireccion: { maxLength: 40, maxLengthMsg: 'La dirección no puede superar los 40 caracteres.' },
         fLimiteCredito: { min: 0, minMsg: 'El límite no puede ser negativo' },
@@ -50,7 +51,8 @@ $(document).ready(function () {
         repCedulaNumero: { required: true, pattern: /^\d{7,8}$/, maxLength: 8, requiredMsg: 'Cedula requerida', patternMsg: 'Debe tener 7 o 8 digitos', maxLengthMsg: 'La cedula no puede superar los 8 caracteres.' },
         repNombre: { required: true, minLength: 2, maxLength: 50, pattern: /^[A-Za-zÁÉÍÓÚáéíóúÑñ ]+$/, requiredMsg: 'Nombre requerido', patternMsg: 'El nombre solo puede contener letras', maxLengthMsg: 'El nombre no puede superar los 50 caracteres.' },
         repApellido: { required: true, minLength: 2, maxLength: 50, pattern: /^[A-Za-zÁÉÍÓÚáéíóúÑñ ]+$/, requiredMsg: 'Apellido requerido', patternMsg: 'El apellido solo puede contener letras', maxLengthMsg: 'El apellido no puede superar los 50 caracteres.' },
-        repTelefono: { required: true, pattern: /^04\d{9}$/, maxLength: 11, requiredMsg: 'Telefono requerido', patternMsg: 'Debe comenzar por 04 con 11 digitos', maxLengthMsg: 'El telefono no puede superar los 11 caracteres.' },
+        repTelefonoPrefijo: { required: true, custom: v => PHONE_PREFIXES.includes(v), customMsg: 'El valor seleccionado no es valido. Recargue la pagina e intentelo nuevamente.' },
+        repTelefono: { required: true, pattern: /^\d{7}$/, maxLength: 7, requiredMsg: 'Telefono requerido', patternMsg: 'Debe tener 7 digitos', maxLengthMsg: 'El telefono debe tener 7 digitos.' },
         repEmail: { email: true, maxLength: 50, maxLengthMsg: 'El correo no puede superar los 50 caracteres.' }
     });
     Validator.setupRealtime('companyForm');
@@ -84,7 +86,7 @@ async function validateUniqueFleetPlaca() {
         delete input.dataset.externalError;
         clearFieldError(input);
         updateFormSubmitState('fleetForm');
-    } catch (e) {}
+    } catch (e) { }
     return true;
 }
 
@@ -171,6 +173,7 @@ function showCreateCompanyModal() {
     $('#editRif').val('');
     $('#fRifPrefijo').val('J').prop('disabled', false);
     $('#fRif').prop('disabled', false);
+    setPhoneFields('fTelefonoPrefijo', 'fTelefono', '');
     new bootstrap.Modal('#companyModal').show();
     Validator.initTracking('companyForm');
 }
@@ -178,7 +181,7 @@ function showCreateCompanyModal() {
 function companyPayload(includeRif = true) {
     const data = {
         razon_social: $('#fRazonSocial').val(),
-        telefono: $('#fTelefono').val(),
+        telefono: buildPhoneValue('fTelefonoPrefijo', 'fTelefono'),
         email: $('#fEmail').val(),
         direccion: $('#fDireccion').val(),
         sector: $('#fSector').val(),
@@ -232,7 +235,7 @@ function editCompany(rif) {
         $('#fRif').prop('disabled', true);
         $('#fRazonSocial').val(c.razon_social);
         $('#fSector').val(c.sector);
-        $('#fTelefono').val(c.telefono);
+        setPhoneFields('fTelefonoPrefijo', 'fTelefono', c.telefono || '');
         $('#fEmail').val(c.email);
         $('#fDireccion').val(c.direccion);
         $('#fLimiteCredito').val(c.limite_credito || 0);
@@ -329,7 +332,7 @@ function showFleetModal(vehicle) {
         $('#vCombustible').val('gasolina');
         $('#vRepresentanteWrapper').show();
         $('#vRepresentante').prop('required', true);
-        
+
         const activeReps = currentCompanyRepresentatives.filter(r => r.estado === 1);
         let repHtml = '<option value="">Seleccione un representante...</option>';
         if (activeReps.length === 0) {
@@ -422,7 +425,7 @@ async function validateUniqueCompanyRif() {
         delete input.dataset.externalError;
         clearFieldError(input);
         updateFormSubmitState('companyForm');
-    } catch (e) {}
+    } catch (e) { }
     return true;
 }
 
@@ -448,7 +451,7 @@ async function validateUniqueCompanyEmail() {
         delete input.dataset.externalError;
         clearFieldError(input);
         updateFormSubmitState('companyForm');
-    } catch (e) {}
+    } catch (e) { }
     return true;
 }
 
@@ -475,7 +478,7 @@ async function validateUniqueRepresentanteCedula() {
         delete input.dataset.externalError;
         clearFieldError(input);
         updateFormSubmitState('representativeForm');
-    } catch (e) {}
+    } catch (e) { }
     return true;
 }
 
@@ -517,7 +520,7 @@ function showRepresentativeModal() {
     delete document.getElementById('repCedulaNumero').dataset.externalError;
     $('#repNombre').val('');
     $('#repApellido').val('');
-    $('#repTelefono').val('');
+    setPhoneFields('repTelefonoPrefijo', 'repTelefono', '');
     $('#repEmail').val('');
     $('#repCargo').val('Representante legal');
     $('#repEstado').val('1');
@@ -535,7 +538,7 @@ function editRepresentative(r) {
     delete document.getElementById('repCedulaNumero').dataset.externalError;
     $('#repNombre').val(r.nombre);
     $('#repApellido').val(r.apellido || '');
-    $('#repTelefono').val(r.telefono || '');
+    setPhoneFields('repTelefonoPrefijo', 'repTelefono', r.telefono || '');
     $('#repEmail').val(r.email || '');
     $('#repCargo').val(r.cargo || 'Otro');
     $('#repEstado').val(r.estado);
@@ -554,7 +557,7 @@ function saveRepresentative() {
         cedula: buildDocumentValue('repCedulaPrefijo', 'repCedulaNumero'),
         nombre: $('#repNombre').val(),
         apellido: $('#repApellido').val(),
-        telefono: $('#repTelefono').val(),
+        telefono: buildPhoneValue('repTelefonoPrefijo', 'repTelefono'),
         email: $('#repEmail').val(),
         cargo: $('#repCargo').val(),
         estado: parseInt($('#repEstado').val())

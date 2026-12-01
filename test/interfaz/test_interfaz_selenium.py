@@ -74,7 +74,7 @@ class TestRegistroDeCliente:
         web.escribir("#regNombre", "Mario")
         web.escribir("#regApellido", "Interfaz")
         web.escribir("#regCedula", str(21000000 + uuid.uuid4().int % 8000000))
-        web.escribir("#regTelefono", "04241234567")
+        web.escribir_telefono("#regTelefonoPrefijo", "#regTelefono", "0424", "1234567")
         web.escribir("#regDireccion", "Barquisimeto, Lara")
         web.escribir("#regEmail", f"mario.{sufijo}@transalca.test")
         web.escribir("#regPassword", TEST_PASSWORD)

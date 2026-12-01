@@ -1,6 +1,6 @@
 $(document).ready(function () {
     const page = window.location.pathname.split('/').pop();
-    
+
     const params = new URLSearchParams(window.location.search);
     const nextVal = params.get('next');
     if (nextVal) {
@@ -103,19 +103,20 @@ function setupLogin() {
             showToast('Bienvenido.', 'success');
             const safeRedirect = (res.redirect && res.redirect.startsWith('/') && !res.redirect.startsWith('//')) ? res.redirect : '/client/home';
             setTimeout(() => window.location.href = safeRedirect, 500);
-        } catch (e) {}
+        } catch (e) { }
     });
 }
 
 function setupRegister() {
     const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#.])[A-Za-z\d@$!%*?&#.]{8,}$/;
-    const PHONE_REGEX = /^04\d{9}$/;
+    const PHONE_NUMBER_REGEX = /^\d{7}$/;
     Validator.setRules('registerForm', {
         regNombre: { required: true, pattern: /^[^\W\d_]+(?:[ '\-][^\W\d_]+)*$/u, requiredMsg: 'Nombre requerido', patternMsg: 'Solo letras y espacios' },
         regApellido: { required: true, pattern: /^[^\W\d_]+(?:[ '\-][^\W\d_]+)*$/u, requiredMsg: 'Apellido requerido', patternMsg: 'Solo letras y espacios' },
         regCedulaPrefijo: { required: true, custom: v => ['V', 'E', 'J', 'G', 'P'].includes(v), customMsg: 'El valor seleccionado no es valido. Recargue la pagina e intentelo nuevamente.' },
         regCedula: { required: true, pattern: /^\d{7,8}$/, requiredMsg: 'Cedula requerida', patternMsg: 'La cedula debe tener 7 u 8 digitos' },
-        regTelefono: { required: true, pattern: PHONE_REGEX, requiredMsg: 'Telefono requerido', patternMsg: 'Debe tener 11 digitos y comenzar por 04' },
+        regTelefonoPrefijo: { required: true, custom: v => PHONE_PREFIXES.includes(v), customMsg: 'El valor seleccionado no es valido. Recargue la pagina e intentelo nuevamente.' },
+        regTelefono: { required: true, pattern: PHONE_NUMBER_REGEX, maxLength: 7, requiredMsg: 'Telefono requerido', patternMsg: 'Debe tener 7 digitos', maxLengthMsg: 'El telefono debe tener 7 digitos.' },
         regEmail: { required: true, email: true, requiredMsg: 'Correo requerido' },
         regPassword: { required: true, pattern: PASSWORD_REGEX, requiredMsg: 'Contrasena requerida', patternMsg: 'Min 8 caracteres, 1 mayuscula, 1 minuscula, 1 numero, 1 especial' },
         regConfirmPassword: { required: true, match: 'regPassword', requiredMsg: 'Confirme la contrasena', matchMsg: 'Las contrasenas no coinciden' }
@@ -169,7 +170,7 @@ function setupRegister() {
             apellido: document.getElementById('regApellido').value,
             cedula_prefijo: document.getElementById('regCedulaPrefijo').value,
             cedula: buildDocumentValue('regCedulaPrefijo', 'regCedula'),
-            telefono: document.getElementById('regTelefono').value,
+            telefono: buildPhoneValue('regTelefonoPrefijo', 'regTelefono'),
             direccion: document.getElementById('regDireccion')?.value || '',
             email: document.getElementById('regEmail').value,
             password: document.getElementById('regPassword').value,
@@ -186,7 +187,7 @@ function setupRegister() {
             const nextVal = new URLSearchParams(window.location.search).get('next');
             const loginUrl = nextVal ? `/auth/login?next=${encodeURIComponent(nextVal)}` : '/auth/login';
             setTimeout(() => window.location.href = loginUrl, 1500);
-        } catch (e) {}
+        } catch (e) { }
     });
 }
 
@@ -231,7 +232,7 @@ async function validateRegisterUnique(field) {
             clearFieldError(input);
         }
         updateFormSubmitState('registerForm');
-    } catch (e) {}
+    } catch (e) { }
     return true;
 }
 

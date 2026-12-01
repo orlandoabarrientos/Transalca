@@ -47,7 +47,17 @@
             </div>
             <div class="mb-3">
                 <label class="form-label">Telefono <span class="required">*</span></label>
-                <input type="text" class="form-control" id="regTelefono" name="regTelefono" placeholder="04121234567" required>
+                <div class="input-group">
+                    <select class="form-select phone-prefix-select" id="regTelefonoPrefijo" name="regTelefonoPrefijo" aria-label="Prefijo telefonico">
+                        <option value="0412">0412</option>
+                        <option value="0414">0414</option>
+                        <option value="0416">0416</option>
+                        <option value="0422">0422</option>
+                        <option value="0424">0424</option>
+                        <option value="0426">0426</option>
+                    </select>
+                    <input type="text" class="form-control" id="regTelefono" name="regTelefono" inputmode="numeric" maxlength="7" placeholder="1234567" required>
+                </div>
                 <div class="invalid-feedback"></div>
             </div>
             <div class="mb-3">

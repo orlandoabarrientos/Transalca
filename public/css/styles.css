@@ -1425,6 +1425,53 @@ a:hover {
     box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.12);
 }
 
+.input-group .phone-prefix-select {
+    flex: 0 0 auto;
+    width: 82px;
+    min-width: 78px;
+    max-width: 82px;
+    padding-left: 10px;
+    padding-right: 24px;
+    background-position: right 8px center;
+    background-size: 12px 10px;
+    font-variant-numeric: tabular-nums;
+}
+
+.input-group .phone-prefix-select.is-valid:not([multiple]):not([size]),
+.input-group .phone-prefix-select.is-invalid:not([multiple]):not([size]) {
+    --bs-form-select-bg-icon: none;
+    padding-right: 24px;
+    background-position: right 8px center;
+    background-size: 12px 10px;
+}
+
+body.client-store .input-group > .phone-prefix-select {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+body.client-store .input-group > .phone-prefix-select + .form-control {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+}
+
+@media (max-width: 576px) {
+    .input-group .phone-prefix-select {
+        width: 78px;
+        min-width: 74px;
+        max-width: 78px;
+        padding-left: 8px;
+        padding-right: 22px;
+        background-position: right 6px center;
+    }
+
+    .input-group .phone-prefix-select.is-valid:not([multiple]):not([size]),
+    .input-group .phone-prefix-select.is-invalid:not([multiple]):not([size]) {
+        padding-right: 22px;
+        background-position: right 6px center;
+    }
+}
+
 .form-label {
     font-weight: 600;
     font-size: 0.8rem;

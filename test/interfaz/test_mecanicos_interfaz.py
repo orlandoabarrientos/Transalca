@@ -16,7 +16,7 @@ def _crear_y_buscar_mecanico(admin_web, cedula, nombre):
     admin_web.escribir("#nombre", nombre)
     admin_web.escribir("#apellido", "Mecanico")
     admin_web.escribir("#cedula", cedula)
-    admin_web.escribir("#telefono", "04141234567")
+    admin_web.escribir_telefono("#telefono_prefijo", "#telefono", "0414", "1234567")
     admin_web.escribir("#especialidad", "Alineacion y Balanceo")
     guardar = admin_web.d.find_element(By.XPATH, "//div[@id='mechanicModal']//button[contains(normalize-space(.), 'Guardar')]")
     WebDriverWait(admin_web.d, 10).until(lambda d: guardar.is_enabled())

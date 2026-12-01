@@ -16,7 +16,7 @@ def _crear_y_buscar_cliente(admin_web, cedula, nombre):
     admin_web.escribir("#fCedula", cedula)
     admin_web.escribir("#fNombre", nombre)
     admin_web.escribir("#fApellido", "Prueba")
-    admin_web.escribir("#fTelefono", "04141234567")
+    admin_web.escribir_telefono("#fTelefonoPrefijo", "#fTelefono", "0414", "1234567")
     admin_web.escribir("#fEmail", f"cli.{_letras()}@transalca.test")
     admin_web.escribir("#fDireccion", "Barquisimeto Centro")
     guardar = admin_web.d.find_element(By.XPATH, "//div[@id='clientModal']//button[contains(normalize-space(.), 'Guardar')]")
@@ -43,6 +43,7 @@ class TestInterfazClientes:
         admin_web.esperar("#clientModal.show")
         assert admin_web.esperar("#fCedula").is_displayed()
         assert admin_web.esperar("#fNombre").is_displayed()
+        assert admin_web.esperar("#fTelefonoPrefijo").is_displayed()
         assert admin_web.esperar("#fTelefono").is_displayed()
 
     def test_clientes_modificar_datos_y_guardar(self, admin_web):

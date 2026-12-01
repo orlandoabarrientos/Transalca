@@ -19,7 +19,7 @@ def _crear_y_buscar_empleado(admin_web, cedula, nombre):
     admin_web.escribir("#apellido", "Selenium")
     admin_web.escribir("#cedula", cedula)
     admin_web.escribir("#email", f"usr.{_letras()}@transalca.test")
-    admin_web.escribir("#telefono", "04141234567")
+    admin_web.escribir_telefono("#telefono_prefijo", "#telefono", "0414", "1234567")
     Select(admin_web.esperar("#tipo")).select_by_value("empleado")
     admin_web.escribir("#direccion", "Barquisimeto")
     WebDriverWait(admin_web.d, 15).until(lambda d: len(Select(d.find_element(By.ID, "rol_id")).options) > 1)
