@@ -160,7 +160,13 @@ class TestInterfazServicioMecanico:
         asignar = admin_web.d.find_element(By.XPATH, "//div[@id='mechanicAssignModal']//button[contains(normalize-space(.), 'Asignar')]")
         WebDriverWait(admin_web.d, 10).until(lambda d: asignar.is_enabled())
         admin_web.clic(asignar)
-        admin_web.esperar_toast("success")
+        resultado = WebDriverWait(admin_web.d, 15).until(
+            lambda d: [e for e in d.find_elements(By.CSS_SELECTOR, ".swal2-confirm") if e.is_displayed()]
+            or [e for e in d.find_elements(By.CSS_SELECTOR, ".toast-custom.success") if e.is_displayed()]
+        )
+        if any("swal2-confirm" in (el.get_attribute("class") or "") for el in resultado):
+            admin_web.clic(resultado[0])
+            admin_web.esperar_toast("success")
 
     def test_servicio_mecanico_cambiar_estado_desde_tabla(self, admin_web, live_server):
         obs = f"EstadoTab {_letras()}"

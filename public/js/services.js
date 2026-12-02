@@ -15,18 +15,21 @@ $(document).ready(function() {
     });
     Validator.setupRealtime('serviceForm');
 
-    let checkTimeout = null;
     const nameInput = document.getElementById('nombre');
     if (nameInput) {
         nameInput.addEventListener('input', () => {
-            clearTimeout(checkTimeout);
+            cancelServiceUniqueCheck();
+            const seq = serviceCheckSeq;
             const val = nameInput.value.trim();
             const exclude = document.getElementById('serviceId').value.trim();
             if (val.length < 3) return;
-            checkTimeout = setTimeout(() => {
+            serviceCheckTimeout = setTimeout(() => {
+                if (seq !== serviceCheckSeq) return;
                 fetch(`/api/services/check-unique?value=${encodeURIComponent(val)}&exclude=${encodeURIComponent(exclude)}`)
                     .then(r => r.json())
                     .then(data => {
+                        if (seq !== serviceCheckSeq) return;
+                        if (document.getElementById('serviceId').value.trim() !== exclude || nameInput.value.trim() !== val) return;
                         if (data.status === 'success' && !data.unique) {
                             nameInput.dataset.externalError = 'El servicio ya existe';
                             setFieldError(nameInput, 'El servicio ya existe');
@@ -43,6 +46,14 @@ $(document).ready(function() {
         });
     }
 });
+
+let serviceCheckTimeout = null;
+let serviceCheckSeq = 0;
+function cancelServiceUniqueCheck() {
+    clearTimeout(serviceCheckTimeout);
+    serviceCheckTimeout = null;
+    serviceCheckSeq++;
+}
 
 let paginator = null;
 
@@ -73,6 +84,7 @@ function loadData() {
 }
 
 function openModal(id = null) {
+    cancelServiceUniqueCheck();
     Validator.clearForm('serviceForm');
     document.getElementById('serviceId').value = id || '';
     document.getElementById('modalTitle').textContent = id ? 'Modificar Servicio' : 'Registrar Servicio';
@@ -81,8 +93,10 @@ function openModal(id = null) {
 }
 
 function editData(id) {
+    cancelServiceUniqueCheck();
     apiCall(`/api/services/${id}`).then(res => {
         const s = res.data;
+        cancelServiceUniqueCheck();
         Validator.clearForm('serviceForm');
         document.getElementById('serviceId').value = s.id;
         document.getElementById('nombre').value = s.nombre;
@@ -104,6 +118,7 @@ function editData(id) {
 }
 
 function saveData() {
+    cancelServiceUniqueCheck();
     if (!Validator.validate('serviceForm')) return showToast('Corrija los errores','warning');
     const id = document.getElementById('serviceId').value;
     const data = {

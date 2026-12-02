@@ -49,6 +49,7 @@ class TestInterfazServicios:
         admin_web.clic(admin_web.esperar("#serviceBody button[title='Modificar Servicio']"))
         admin_web.esperar("#serviceModal.show")
         admin_web.escribir("#precio", "55.00")
+        admin_web.d.execute_script("document.querySelectorAll('.toast-custom').forEach(t => t.remove());")
         guardar = admin_web.d.find_element(By.XPATH, "//div[@id='serviceModal']//button[contains(normalize-space(.), 'Guardar')]")
         WebDriverWait(admin_web.d, 10).until(lambda d: guardar.is_enabled())
         admin_web.clic(guardar)

@@ -35,18 +35,21 @@ $(document).ready(function () {
     bindModalValidationReset();
     document.getElementById('imagen_tarjeta')?.addEventListener('change', onPromoImageSelected);
 
-    let checkTimeout = null;
     const nameInput = document.getElementById('nombre');
     if (nameInput) {
         nameInput.addEventListener('input', () => {
-            clearTimeout(checkTimeout);
+            cancelPromoUniqueCheck();
+            const seq = promoCheckSeq;
             const val = nameInput.value.trim();
             const exclude = document.getElementById('promoId').value.trim();
             if (val.length < 3) return;
-            checkTimeout = setTimeout(() => {
+            promoCheckTimeout = setTimeout(() => {
+                if (seq !== promoCheckSeq) return;
                 fetch(`/api/promotions/check-unique?value=${encodeURIComponent(val)}&exclude=${encodeURIComponent(exclude)}`)
                     .then(r => r.json())
                     .then(data => {
+                        if (seq !== promoCheckSeq) return;
+                        if (document.getElementById('promoId').value.trim() !== exclude || nameInput.value.trim() !== val) return;
                         if (data.status === 'success' && !data.unique) {
                             nameInput.dataset.externalError = 'La promoción ya existe';
                             setFieldError(nameInput, 'La promoción ya existe');
@@ -63,6 +66,14 @@ $(document).ready(function () {
         });
     }
 });
+
+let promoCheckTimeout = null;
+let promoCheckSeq = 0;
+function cancelPromoUniqueCheck() {
+    clearTimeout(promoCheckTimeout);
+    promoCheckTimeout = null;
+    promoCheckSeq++;
+}
 
 let promoPaginator = null;
 let cardsPaginator = null;
@@ -284,6 +295,7 @@ function loadPromotionCardTemplates(container) {
 }
 
 function openModal() {
+    cancelPromoUniqueCheck();
     Validator.clearForm('promoForm');
     document.getElementById('promoId').value = '';
     document.getElementById('modalTitle').textContent = 'Registrar Promoción';
@@ -307,9 +319,11 @@ function openModal() {
 }
 
 function editData(id) {
+    cancelPromoUniqueCheck();
     apiCall(`/api/promotions/${id}`).then(res => {
         if (res.status === 'error') return showToast(res.message, 'error');
         const p = res.data;
+        cancelPromoUniqueCheck();
         Validator.clearForm('promoForm');
         document.getElementById('promoId').value = p.id;
         document.getElementById('nombre').value = p.nombre || '';
@@ -334,6 +348,7 @@ function editData(id) {
 }
 
 function saveData() {
+    cancelPromoUniqueCheck();
     if (!Validator.validate('promoForm')) {
         updateFormSubmitState('promoForm');
         return showToast('Corrija los errores del formulario', 'warning');

@@ -74,7 +74,10 @@ async function loadClients() {
     } catch (e) {}
 }
 
+let vehiclesLoadSeq = 0;
+
 async function loadVehiclesForClient(clienteCedula) {
+    const seq = ++vehiclesLoadSeq;
     const select = document.getElementById('vehiculo_placa');
     if (!select) return;
     select.innerHTML = '<option value="">Cargando vehículos...</option>';
@@ -84,12 +87,14 @@ async function loadVehiclesForClient(clienteCedula) {
     }
     try {
         const res = await apiCall(`/api/vehicles/?cliente=${encodeURIComponent(clienteCedula)}`);
+        if (seq !== vehiclesLoadSeq) return;
         const vehicles = res.data || [];
         select.innerHTML = '<option value="">Seleccione vehículo...</option>';
         vehicles.forEach(v => {
             select.innerHTML += `<option value="${escapeHtml(v.placa)}">${escapeHtml(v.marca)} ${escapeHtml(v.modelo)} - ${escapeHtml(v.placa)}</option>`;
         });
     } catch (e) {
+        if (seq !== vehiclesLoadSeq) return;
         select.innerHTML = '<option value="">Error al cargar vehículos</option>';
     }
 }
@@ -355,7 +360,7 @@ function editAssignment(id) {
             opt.textContent = `${name} (${a.cliente_cedula})` + (a.cliente_cedula === 'V-00000000' ? '' : ' (Inactivo)');
             clientSelect.appendChild(opt);
         }
-        $('#cliente_cedula').val(a.cliente_cedula || '').trigger('change');
+        $('#cliente_cedula').val(a.cliente_cedula || '').trigger('change.select2');
 
         loadVehiclesForClient(a.cliente_cedula).then(() => {
             const vehicleSelect = document.getElementById('vehiculo_placa');
@@ -368,6 +373,7 @@ function editAssignment(id) {
                 vehicleSelect.appendChild(opt);
             }
             $('#vehiculo_placa').val(a.vehiculo_placa || '').trigger('change');
+            if (typeof updateFormSubmitState === 'function') updateFormSubmitState('assignmentForm');
         });
 
         $('#assignmentModalTitle').text('Modificar Servicio Mecánico');

@@ -52,6 +52,7 @@ class TestInterfazPromociones:
         admin_web.clic(fila.find_element(By.CSS_SELECTOR, "button[title='Modificar Promoción']"))
         admin_web.esperar("#promoModal.show")
         admin_web.escribir("#recompensa", "Balanceo completo gratis")
+        admin_web.d.execute_script("document.querySelectorAll('.toast-custom').forEach(t => t.remove());")
         guardar = admin_web.d.find_element(By.XPATH, "//div[@id='promoModal']//button[contains(normalize-space(.), 'Guardar')]")
         WebDriverWait(admin_web.d, 10).until(lambda d: guardar.is_enabled())
         admin_web.clic(guardar)
