@@ -355,10 +355,16 @@ def learning_admin_panel():
 def _metrics_allowed():
     if os.getenv('ASSISTANT_METRICS_PUBLIC', '').strip().lower() in {'1', 'true', 'yes'}:
         return True
-    if current_app and current_app.config.get('TESTING'):
-        return True
+    allowed = {'admin', 'administrador', 'empleado', 'soporte'}
+    roles = session.get('roles') or []
+    if isinstance(roles, (list, tuple, set)):
+        for item in roles:
+            name = item.get('nombre') or item.get('name') if isinstance(item, dict) else item
+            if str(name or '').strip().lower() in allowed:
+                return True
     role = (
-        session.get('rol')
+        session.get('user_tipo')
+        or session.get('rol')
         or session.get('role')
         or session.get('tipo_usuario')
         or session.get('user_role')
@@ -366,7 +372,7 @@ def _metrics_allowed():
     )
     if isinstance(role, dict):
         role = role.get('nombre') or role.get('name')
-    return str(role or '').strip().lower() in {'admin', 'administrador', 'empleado', 'soporte'}
+    return str(role or '').strip().lower() in allowed
 
 def create_app():
     standalone = Flask(__name__)

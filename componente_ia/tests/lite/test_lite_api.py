@@ -66,6 +66,8 @@ def test_lite_health_and_metrics_do_not_need_model_identity(client):
     assert health.status_code == 200
     assert health.get_json()["engine_module"] == "lite_assistant"
     assert health.get_json()["build_id"] == "lite-v1"
+    with client.session_transaction() as sess:
+        sess.update(user_id=1, user_tipo="admin", roles=["Administrador"])
     assert client.get("/api/asistente/metrics").status_code == 200
 
 
