@@ -30,7 +30,7 @@ env:
 jobs:
   instalacion:
     name: 01 Instalación y compilación
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -49,7 +49,7 @@ jobs:
   unitarias:
     name: 02 Pruebas unitarias y funcionales
     needs: instalacion
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -73,7 +73,7 @@ jobs:
   integracion:
     name: 03 Pruebas de integración (MariaDB)
     needs: unitarias
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     services:
       mariadb:
@@ -107,7 +107,7 @@ jobs:
   backend:
     name: 04 Pruebas de backend / API y Postman
     needs: integracion
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     services:
       mariadb:
@@ -146,7 +146,7 @@ jobs:
   humo:
     name: 05 Pruebas de humo (Playwright)
     needs: backend
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     services:
       mariadb:
@@ -182,7 +182,7 @@ jobs:
   interfaz:
     name: 06 Pruebas de interfaz (Selenium)
     needs: humo
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     services:
       mariadb:
@@ -217,7 +217,7 @@ jobs:
     name: 07 Resumen de la ejecución
     needs: [unitarias, integracion, backend, humo, interfaz]
     if: always()
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
