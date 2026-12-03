@@ -47,6 +47,14 @@ def contexto_admin(browser, live_server):
 
 
 @pytest.fixture(scope="session")
+def contexto_superusuario(browser, live_server):
+    from helpers.test_data import TEST_PASSWORD, TEST_USERS
+    context = _contexto_con_sesion(browser, live_server, TEST_USERS["superusuario"]["email"], TEST_PASSWORD)
+    yield context
+    context.close()
+
+
+@pytest.fixture(scope="session")
 def contexto_cliente(browser, live_server):
     from helpers.api_client import unique_cedula, unique_suffix
     from helpers.test_data import TEST_PASSWORD
@@ -74,6 +82,13 @@ def _vigilar(pestana, live_server):
 @pytest.fixture
 def pagina_admin(contexto_admin, live_server):
     pestana = _vigilar(contexto_admin.new_page(), live_server)
+    yield pestana
+    pestana.close()
+
+
+@pytest.fixture
+def pagina_superusuario(contexto_superusuario, live_server):
+    pestana = _vigilar(contexto_superusuario.new_page(), live_server)
     yield pestana
     pestana.close()
 
