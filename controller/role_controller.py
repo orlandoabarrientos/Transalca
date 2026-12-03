@@ -3,9 +3,22 @@ from model.scoped import scoped
 from model.role_model import RoleModel
 
 from config.validation import ValidationError
+from controller._guards import RESERVED_MODULES, can_grant_reserved
 
 role_bp = Blueprint('roles', __name__)
 model = scoped(RoleModel)
+
+
+def _protect_reserved(role_id, permisos):
+    permisos = model.ejecutar("normalize_permissions", permisos)
+    if can_grant_reserved():
+        return permisos
+    conservados = [p for p in permisos if p['modulo'] not in RESERVED_MODULES]
+    if role_id:
+        for actual in model.ejecutar("get_permissions", role_id) or []:
+            if actual.get('modulo') in RESERVED_MODULES:
+                conservados.append({k: actual.get(k) for k in ('modulo', 'crear', 'leer', 'actualizar', 'eliminar')})
+    return conservados
 
 
 
@@ -39,7 +52,7 @@ def create():
         if 'user_id' not in session:
             return jsonify({"status": "error", "message": "No autorizado"}), 401
         data = request.get_json() or {}
-        permisos = model.ejecutar("normalize_permissions", data.get('permisos'))
+        permisos = _protect_reserved(None, data.get('permisos'))
         role_id = model.ejecutar("create", data)
         if permisos:
             model.ejecutar("save_all_permissions", role_id, permisos)
@@ -56,7 +69,7 @@ def update(role_id):
         if 'user_id' not in session:
             return jsonify({"status": "error", "message": "No autorizado"}), 401
         data = request.get_json() or {}
-        permisos = model.ejecutar("normalize_permissions", data.get('permisos'))
+        permisos = _protect_reserved(role_id, data.get('permisos'))
         model.ejecutar("update_role", role_id, data)
         if permisos:
             model.ejecutar("save_all_permissions", role_id, permisos)
@@ -100,7 +113,7 @@ def save_permissions(role_id):
         data = request.get_json() or {}
         if not model.ejecutar("get_by_id", role_id):
             return jsonify({"status": "error", "message": "Rol no encontrado"}), 404
-        model.ejecutar("save_all_permissions", role_id, data.get('permisos', []))
+        model.ejecutar("save_all_permissions", role_id, _protect_reserved(role_id, data.get('permisos', [])))
         return jsonify({"status": "success", "message": "Permisos actualizados"})
     except ValidationError as e:
         return jsonify({"status": "error", "message": e.message, "errors": e.errors}), 400

@@ -338,15 +338,25 @@ def apply_response_headers(response):
     return response
 
 
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+
+def ensure_runtime_folders():
+    for folder in ('public/assets/profile_pics', 'public/assets/images', 'public/assets/icons',
+                   'public/assets/comprobantes', 'respaldos'):
+        os.makedirs(os.path.join(BASE_DIR, folder), exist_ok=True)
+
+
+def start_background_jobs():
+    ensure_runtime_folders()
+    start_bcv_auto_sync_scheduler()
+    start_bitacora_scheduler()
+    start_backup_scheduler()
+    start_credit_sync_scheduler()
+
+
 if __name__ == '__main__':
-    os.makedirs('public/assets/profile_pics', exist_ok=True)
-    os.makedirs('public/assets/images', exist_ok=True)
-    os.makedirs('public/assets/icons', exist_ok=True)
-    os.makedirs('public/assets/comprobantes', exist_ok=True)
-    os.makedirs('respaldos', exist_ok=True)
+    ensure_runtime_folders()
     if os.environ.get('WERKZEUG_RUN_MAIN') == 'true' or not APP_DEBUG:
-        start_bcv_auto_sync_scheduler()
-        start_bitacora_scheduler()
-        start_backup_scheduler()
-        start_credit_sync_scheduler()
+        start_background_jobs()
     app.run(debug=APP_DEBUG, host=APP_HOST, port=APP_PORT)

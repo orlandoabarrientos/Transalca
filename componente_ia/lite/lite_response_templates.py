@@ -5,7 +5,8 @@ from .lite_entities import normalize
 MISSING = "No tengo esa información configurada/verificada actualmente."
 UNVERIFIED_VEHICLE = "No tengo esa compatibilidad verificada actualmente. Si me indicas la medida del caucho, puedo revisar disponibilidad y precios."
 UNSUPPORTED = "Solo puedo ayudarte con información de Transalca, cauchos, servicios y vehículos registrados."
-GREETING = "Puedo ayudarte con cauchos, precios, disponibilidad, servicios, métodos de pago, sucursales y algunos vehículos que tenemos verificados."
+GREETING = ("¡Hola! Soy el asistente de Transalca. Puedo ayudarte con cauchos, aceites y baterías: precios, disponibilidad, "
+            "servicios y sus tiempos, métodos de pago, sucursales, promociones, cómo comprar en línea y consejos de mantenimiento.")
 SYNTHETIC_NOTE = "Stock sintético registrado; no garantiza el conteo físico."
 
 def public_text(value, limit=160):
@@ -27,13 +28,49 @@ def money(value):
     result = number(value)
     return f"${result:.2f}" if result is not None else "precio no configurado / verificado"
 
+
+def bolivares(value):
+    result = number(value)
+    if result is None:
+        return None
+    entero, decimales = f"{result:,.2f}".split(".")
+    return f"Bs. {entero.replace(',', '.')},{decimales}"
+
+CATEGORIAS_PLURAL = {"cauchos": "cauchos", "caucho": "cauchos", "baterias": "baterías", "bateria": "baterías",
+                     "lubricantes": "lubricantes", "lubricante": "lubricantes", "aceites": "aceites"}
+
+
+def plural_categoria(products):
+    nombres = {normalize(item.get("categoria") or "") for item in products}
+    if len(nombres) == 1:
+        return CATEGORIAS_PLURAL.get(nombres.pop(), "opciones")
+    return "opciones"
+
+
+def stock_text(product):
+    stock = product.get("stock")
+    if stock is None:
+        return "stock no verificado"
+    if product.get("inventory_provenance", {}).get("synthetic_inventory_mode", False):
+        return f"stock sintético registrado: {stock}"
+    if stock <= 0:
+        return "agotado"
+    return "1 disponible" if stock == 1 else f"{stock} disponibles"
+
+
+def price_text(product):
+    price = product.get("precio")
+    precio_bs = bolivares(product.get("precio_bs")) if product.get("mostrar_bs") else None
+    if price is not None and precio_bs:
+        return precio_bs
+    if price is not None:
+        return money(price)
+    return "precio no configurado / verificado"
+
+
 def product_line(product):
     name = public_text(product.get("nombre")) or "Producto"
-    price, stock = product.get("precio"), product.get("stock")
-    sentence = f"{name} cuesta {money(price)}." if price is not None else f"{name}: precio no configurado / verificado."
-    synthetic = product.get("inventory_provenance", {}).get("synthetic_inventory_mode", False)
-    label = "Stock sintético registrado" if synthetic else "Stock disponible"
-    sentence += f" {label}: {stock}." if stock is not None else " Stock no verificado."
-    if product.get("sucursal"):
-        sentence += f" Sucursal: {product['sucursal']}."
-    return sentence
+    detalles = [price_text(product), stock_text(product)]
+    if product.get("sucursal") and (product.get("stock") or 0) > 0:
+        detalles.append(public_text(product["sucursal"]))
+    return f"• **{name}**\n  " + " · ".join(detalles)

@@ -30,9 +30,14 @@ class LiteBusinessHandler:
                 if item.verified and item.data.get("topic") == topic:
                     records.extend(row for row in item.data.get("records", []) if isinstance(row, dict))
         if intent == "payment_methods":
-            allowed = {"pago movil": "Pago Móvil", "binance": "Binance", "zelle": "Zelle"}
-            names = list(dict.fromkeys(allowed[normalize(row.get("name"))] for row in records
-                                       if normalize(row.get("name")) in allowed))
+            allowed = {"pago movil": "Pago Móvil", "transferencia": "Transferencia bancaria", "punto de venta": "Punto de venta",
+                       "efectivo": "Efectivo en divisas", "binance": "Binance", "zelle": "Zelle"}
+            names = []
+            for row in records:
+                nombre = normalize(row.get("name"))
+                for clave, etiqueta in allowed.items():
+                    if nombre.startswith(clave) and etiqueta not in names:
+                        names.append(etiqueta)
             requested = entities.get("payment_method")
             if requested:
                 names = [name for name in names if normalize(name) == normalize(requested)]

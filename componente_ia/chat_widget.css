@@ -232,6 +232,41 @@
     border-bottom-right-radius: 4px;
 }
 
+.chat-rich {
+    white-space: normal;
+}
+
+.chat-rich strong {
+    color: #FFF;
+    font-weight: 600;
+}
+
+.chat-rich .chat-gap {
+    margin-top: 8px;
+}
+
+.chat-list {
+    list-style: none;
+    margin: 6px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.chat-list li {
+    padding: 6px 10px;
+    border-left: 3px solid #E67E22;
+    background: rgba(255,255,255,0.04);
+    border-radius: 6px;
+}
+
+.chat-list-detail {
+    font-size: 0.76rem;
+    color: #94A3B8;
+    margin-top: 2px;
+}
+
 .chat-msg-time {
     font-size: 0.62rem;
     color: #64748B;

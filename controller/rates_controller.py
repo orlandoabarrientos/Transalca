@@ -16,31 +16,9 @@ CACHE_TTL = 300
 
 
 def _fetch_rates():
-    result = {
-        "bcv": {"usd": 0, "eur": 0, "error": None},
-        "binance": {"usdt_ves": 0, "error": None}
-    }
-
-    
-    try:
-        from model.bcv_rate_model import get_bcv_rates
-        bcv = get_bcv_rates()
-        result["bcv"]["usd"] = round(bcv.get("usd", 0), 4)
-        result["bcv"]["eur"] = round(bcv.get("eur", 0), 4)
-    except Exception as e:
-        logger.error("Error BCV: %s", e)
-        result["bcv"]["error"] = "No se pudo consultar la tasa BCV."
-
-    
-    try:
-        from model.binance_rate_model import get_usdt_rate_ves
-        rate = get_usdt_rate_ves()
-        result["binance"]["usdt_ves"] = round(rate, 2)
-    except Exception as e:
-        logger.error("Error Binance: %s", e)
-        result["binance"]["error"] = "No se pudo consultar la tasa USDT."
-
-    return result
+    from model import pricing_service
+    rates, _cached = pricing_service.current_rates(force=True)
+    return rates
 
 
 @rates_bp.route('/', methods=['GET'])

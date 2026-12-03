@@ -64,5 +64,6 @@ def test_permisos_por_rol(request, rol, method, path, esperado):
 
 
 def test_el_administrador_tiene_acceso_total(admin):
-    for path in ("/api/users/", "/api/roles/", "/api/bitacora/", "/api/modulos/", "/api/payments/", "/api/credit/"):
+    for path in ("/api/users/", "/api/roles/", "/api/bitacora/", "/api/payments/", "/api/credit/"):
         assert admin.get(path).status_code == 200, path
+    assert admin.get("/api/modulos/").status_code == 403

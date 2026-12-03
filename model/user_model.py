@@ -120,6 +120,10 @@ class UserModel(Connection):
                 is_current_rol = clean['rol_id'] in current_role_ids
                 if not is_current_rol and not self._role_exists(clean['rol_id']):
                     errors['rol_id'] = SELECT_TAMPER_MESSAGE
+                elif not is_current_rol and self._role_has_reserved(clean['rol_id']):
+                    from controller._guards import can_grant_reserved
+                    if not can_grant_reserved():
+                        errors['rol_id'] = "Solo el superusuario puede asignar este rol."
         if require_password:
             credential_value = data.get(CREDENTIAL_FIELD)
             credential_value = credential_value if isinstance(credential_value, str) else ''
@@ -311,6 +315,18 @@ class UserModel(Connection):
         return self.delete("mantenimiento",
             "DELETE FROM usuario_rol WHERE usuario_id = %s AND rol_id = %s", (user_id, rol_id))
 
+    def _role_has_reserved(self, rol_id):
+        from controller._guards import RESERVED_MODULES
+        marcadores = ", ".join(["%s"] * len(RESERVED_MODULES))
+        try:
+            fila = self.fetch_one("mantenimiento",
+                f"SELECT id FROM permisos WHERE rol_id = %s AND modulo IN ({marcadores}) "
+                "AND (crear = 1 OR leer = 1 OR actualizar = 1 OR eliminar = 1) LIMIT 1",
+                (rol_id, *sorted(RESERVED_MODULES)))
+        except Exception:
+            return False
+        return isinstance(fila, dict) and bool(fila.get("id"))
+
     def _get_user_roles(self, user_id):
         return self.fetch_all("mantenimiento",
             "SELECT r.* FROM roles r INNER JOIN usuario_rol ur ON r.id = ur.rol_id WHERE ur.usuario_id = %s",
@@ -364,6 +380,7 @@ class UserModel(Connection):
             "get_by_email": self._get_by_email,
             "reactivar": self._reactivar,
             "get_role_name": self._get_role_name,
+            "role_has_reserved": self._role_has_reserved,
             "count_active_admins": self._count_active_admins,
             "email_exists_globally": self.email_exists_globally,
         }

@@ -11,6 +11,7 @@ from componente_ia.catalog_retriever import CatalogSnapshot
 from componente_ia.inventory_retriever import InventoryRetriever
 from componente_ia.service_retriever import ServiceRetriever
 from componente_ia.lite.lite_assistant import LiteAssistant
+from componente_ia.lite.lite_knowledge import BaseConocimiento, ContextoNegocio
 
 
 PRODUCTS = [
@@ -60,12 +61,40 @@ class StaticBusinessProvider:
         return DynamicKnowledgeResult(source=source, records=records, available=bool(records))
 
 
+CONFIGURACION = {
+    "horario_atencion": "de lunes a viernes de 8:00 a.m. a 5:30 p.m. y los sabados de 8:00 a.m. a 1:00 p.m.",
+    "email_empresa": "soporte@transalca.test",
+    "telefono_empresa": "04245013344",
+    "politica_garantia": "Garantia contra defectos de fabrica segun la marca.",
+}
+SUCURSALES = [{"nombre": "Centro", "direccion": "Av. Principal", "telefono": "04140000000"},
+              {"nombre": "Norte", "direccion": "Zona Norte", "telefono": "04240000000"}]
+PROMOCIONES = [{"nombre": "Balanceo gratis", "descripcion": "Por la compra de 4 cauchos.", "fin": None}]
+SERVICIOS_DURACION = [{"nombre": "Alineacion Automovil", "duracion": "45 min"}, {"nombre": "Balanceo Automovil (por Rueda)", "duracion": "20 min"}]
+
+
+class ConexionFalsa:
+    def __init__(self, configuracion=None):
+        self.configuracion = CONFIGURACION if configuracion is None else configuracion
+
+    def fetch_all(self, db, sql, params=None):
+        if "FROM configuracion" in sql:
+            return [{"clave": k, "valor": v} for k, v in self.configuracion.items()]
+        if "FROM sucursales" in sql:
+            return deepcopy(SUCURSALES)
+        if "FROM promociones" in sql:
+            return deepcopy(PROMOCIONES)
+        if "FROM servicios" in sql:
+            return deepcopy(SERVICIOS_DURACION)
+        return []
+
+
 @pytest.fixture
 def assistant_factory(tmp_path):
     created = []
 
     def create(*, products=None, services=None, business_records=None, vehicles=None,
-               product_error=None, service_error=None):
+               product_error=None, service_error=None, configuracion=None, pricing=None):
         snapshot = CatalogSnapshot(
             products=deepcopy(PRODUCTS if products is None else products),
             services=deepcopy(SERVICES if services is None else services),
@@ -79,6 +108,8 @@ def assistant_factory(tmp_path):
             service_retriever=ServiceRetriever(snapshot=snapshot),
             business_retriever=BusinessRetriever(data_provider=provider, resilient=False),
             catalog_path=catalog_path,
+            knowledge=BaseConocimiento(ContextoNegocio(conexion=ConexionFalsa(configuracion))),
+            pricing=pricing,
         )
         created.append(assistant)
         return assistant

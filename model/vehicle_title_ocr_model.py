@@ -1,17 +1,79 @@
+import os
 import re
+import threading
 import unicodedata
 from typing import Dict, List, Tuple
 
 import numpy as np
 from PIL import Image, ImageEnhance, ImageFilter, ImageOps
-from rapidocr_onnxruntime import RapidOCR
 
 
 class OCRError(RuntimeError):
     pass
 
 
-_OCR_ENGINE = RapidOCR()
+_OCR_ENGINE = None
+_OCR_ENGINE_LOCK = threading.Lock()
+
+
+def _ocr_threads():
+    try:
+        return max(1, int(os.environ.get("TRANSALCA_OCR_THREADS", "2")))
+    except ValueError:
+        return 2
+
+
+def _env_int(name, default, minimum=0):
+    try:
+        return max(minimum, int(os.environ.get(name, str(default))))
+    except ValueError:
+        return default
+
+
+def _ocr_max_side():
+    return _env_int("TRANSALCA_OCR_MAX_SIDE", 0)
+
+
+def _ocr_engine_options():
+    side = _env_int("TRANSALCA_OCR_DET_LIMIT_SIDE", 0)
+    kind = os.environ.get("TRANSALCA_OCR_DET_LIMIT_TYPE", "").strip().lower()
+    options = {}
+    if side:
+        options["det_limit_side_len"] = side
+    if kind in ("min", "max"):
+        options["det_limit_type"] = kind
+    if options:
+        options["det_model_path"] = None
+    return options
+
+
+def _limit_onnx_threads():
+    from rapidocr_onnxruntime import utils as rapid_utils
+    if getattr(rapid_utils, "_transalca_threads_limited", False):
+        return
+    base_options = rapid_utils.SessionOptions
+    threads = _ocr_threads()
+
+    def limited_options():
+        options = base_options()
+        options.intra_op_num_threads = threads
+        options.inter_op_num_threads = 1
+        options.add_session_config_entry("session.intra_op.allow_spinning", "0")
+        return options
+
+    rapid_utils.SessionOptions = limited_options
+    rapid_utils._transalca_threads_limited = True
+
+
+def _get_ocr_engine():
+    global _OCR_ENGINE
+    if _OCR_ENGINE is None:
+        with _OCR_ENGINE_LOCK:
+            if _OCR_ENGINE is None:
+                _limit_onnx_threads()
+                from rapidocr_onnxruntime import RapidOCR
+                _OCR_ENGINE = RapidOCR(**_ocr_engine_options())
+    return _OCR_ENGINE
 
 _FIELDS = [
     "placa",
@@ -264,7 +326,7 @@ def _entry_metrics(box):
 
 def _ocr_entries(img_arr: np.ndarray) -> List[Dict]:
     try:
-        result, _ = _OCR_ENGINE(img_arr)
+        result, _ = _get_ocr_engine()(img_arr)
     except Exception:
         return []
     if not result:
@@ -443,6 +505,9 @@ def _read_as_rgb_array(file_storage):
     try:
         file_storage.stream.seek(0)
         img = Image.open(file_storage.stream).convert("RGB")
+        max_side = _ocr_max_side()
+        if max_side and max(img.size) > max_side:
+            img.thumbnail((max_side, max_side), Image.LANCZOS)
         return np.array(img)
     except Exception as exc:
         raise OCRError("No se pudo abrir la imagen para OCR") from exc

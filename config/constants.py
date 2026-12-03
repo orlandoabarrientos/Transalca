@@ -18,7 +18,7 @@ TIPOS_NOTIFICACION = [
     'caucho', 'combustible', 'ticket', 'promocion', 'sistema'
 ]
 TIPOS_REGISTRO_VEHICULO = ['servicio', 'producto', 'mantenimiento', 'observacion', 'combustible']
-PHONE_REGEX = r'^04\d{9}$'
+PHONE_REGEX = r'^04(?:12|14|16|22|24|26)[0-9]{7}$'
 DOCUMENT_PREFIXES = ['V', 'E', 'J', 'G', 'P']
 RIF_PREFIXES = ['J', 'G', 'V', 'E', 'P']
 

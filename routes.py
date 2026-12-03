@@ -92,18 +92,16 @@ BLUEPRINTS = (
 
 
 def _can_view_admin_page(page):
-    if 'Administrador' in (session.get('roles') or []):
-        return True
+    from controller._guards import admin_covers, explicit_permission
     try:
         modulo = _modulo_model.ejecutar("get_by_ruta", f"/admin/{page}")
     except Exception:
-        return True
+        return 'Administrador' in (session.get('roles') or [])
     if not modulo or not modulo.get('estado'):
         return True
     if modulo.get('publico'):
         return True
-    perms = session.get('permisos') or {}
-    return bool((perms.get(modulo['nombre']) or {}).get('leer'))
+    return admin_covers(modulo['nombre']) or explicit_permission(modulo['nombre'], 'leer')
 
 
 def register_blueprints(app):

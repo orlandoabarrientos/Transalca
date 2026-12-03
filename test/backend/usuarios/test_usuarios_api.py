@@ -2,7 +2,7 @@ import pytest
 
 from helpers.api_client import unique_cedula, unique_suffix
 from helpers.http_client import ApiClient, http_login
-from helpers.test_data import TEST_PASSWORD
+from helpers.test_data import TEST_PASSWORD, TEST_USERS
 
 
 def _empleado(**overrides):
@@ -63,3 +63,65 @@ class TestUsuariosApi:
 
     def test_listado_no_contiene_hashes(self, admin):
         assert "password_hash" not in admin.get("/api/users/").text
+
+
+class TestRolSuperusuario:
+
+    def test_el_administrador_no_puede_crear_superusuarios(self, admin):
+        rid = next(r["id"] for r in admin.get("/api/roles/").json()["data"] if r["nombre"] == "Superusuario")
+        respuesta = admin.post("/api/users/", json=_empleado(rol_id=rid))
+        assert respuesta.status_code == 400
+        assert "superusuario" in respuesta.json()["errors"]["rol_id"].lower()
+
+    def test_el_administrador_si_crea_encargados(self, admin):
+        rid = next(r["id"] for r in admin.get("/api/roles/").json()["data"] if r["nombre"] == "Encargado")
+        assert admin.post("/api/users/", json=_empleado(rol_id=rid)).status_code == 200
+
+
+def _rol(cliente, nombre):
+    return next(r["id"] for r in cliente.get("/api/roles/").json()["data"] if r["nombre"] == nombre)
+
+
+def _id_por_correo(cliente, correo):
+    return next(u["id"] for u in cliente.get("/api/users/").json()["data"] if u["email"] == correo)
+
+
+class TestAdministradoresProtegidos:
+
+    @pytest.fixture
+    def otro_admin(self, admin):
+        creado = admin.post("/api/users/", json=_empleado(rol_id=_rol(admin, "Administrador")))
+        assert creado.status_code == 200, creado.text
+        return creado.json()["id"]
+
+    def test_un_admin_no_elimina_a_otro_admin(self, admin, otro_admin):
+        respuesta = admin.delete(f"/api/users/{otro_admin}")
+        assert respuesta.status_code == 403
+        assert "superusuario" in respuesta.json()["message"].lower()
+        assert admin.get(f"/api/users/{otro_admin}").json()["data"]["estado"] == 1
+
+    def test_un_admin_no_desactiva_a_otro_admin(self, admin, otro_admin):
+        assert admin.put(f"/api/users/{otro_admin}/status", json={"estado": 0}).status_code == 403
+
+    def test_un_admin_no_le_quita_el_rol_a_otro_admin(self, admin, otro_admin):
+        datos = admin.get(f"/api/users/{otro_admin}").json()["data"]
+        cambio = {k: datos[k] for k in ("nombre", "apellido", "cedula", "email", "telefono")}
+        respuesta = admin.put(f"/api/users/{otro_admin}", json={**cambio, "tipo": "empleado", "rol_id": _rol(admin, "Vendedor")})
+        assert respuesta.status_code == 403
+
+    def test_un_admin_si_edita_datos_de_otro_admin(self, admin, otro_admin):
+        datos = admin.get(f"/api/users/{otro_admin}").json()["data"]
+        cambio = {k: datos[k] for k in ("apellido", "cedula", "email", "telefono")}
+        respuesta = admin.put(f"/api/users/{otro_admin}", json={**cambio, "nombre": "Renata", "tipo": "empleado", "rol_id": _rol(admin, "Administrador")})
+        assert respuesta.status_code == 200, respuesta.text
+
+    def test_un_admin_no_elimina_al_superusuario(self, admin):
+        sid = _id_por_correo(admin, TEST_USERS["superusuario"]["email"])
+        assert admin.delete(f"/api/users/{sid}").status_code == 403
+
+    def test_un_admin_si_elimina_a_un_vendedor(self, admin):
+        creado = admin.post("/api/users/", json=_empleado())
+        assert admin.delete(f"/api/users/{creado.json()['id']}").status_code == 200
+
+    def test_el_superusuario_si_elimina_a_un_admin(self, superusuario, otro_admin):
+        assert superusuario.delete(f"/api/users/{otro_admin}").status_code == 200

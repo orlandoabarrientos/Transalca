@@ -63,7 +63,7 @@ $(document).ready(function () {
                     $('#btnCheckout').prop('disabled', true);
                 } else {
                     r.data.forEach(function (item) {
-                        var subtotal = item.precio * item.cantidad; total += subtotal;
+                        var subtotal = roundCents(storePriceUsd(item.precio) * item.cantidad); total = roundCents(total + subtotal);
                         html += '<div class="d-flex justify-content-between align-items-center py-3 border-bottom"><div class="d-flex align-items-center gap-3"><img src="/public/assets/' + (item.imagen_path || 'images/no-image.png') + '" style="width:60px;height:60px;object-fit:cover;border-radius:8px;" onerror="this.src=\'/public/assets/images/no-image.png\'"><div><h6 class="mb-0 fw-bold">' + item.item_nombre + '</h6><small class="text-muted">' + item.tipo + '</small></div></div><div class="d-flex align-items-center gap-3"><div class="input-group input-group-sm" style="width:120px;"><button class="btn btn-outline-secondary" onclick="updateQty(' + item.id + ',' + (item.cantidad - 1) + ')">-</button><input type="text" class="form-control text-center" value="' + item.cantidad + '" readonly><button class="btn btn-outline-secondary" onclick="updateQty(' + item.id + ',' + (item.cantidad + 1) + ')">+</button></div><span class="fw-bold cart-item-price" data-usd-price="' + subtotal + '" data-no-hydrate="true">' + formatUsdBs(subtotal) + '</span><button class="btn btn-sm btn-outline-danger" onclick="removeItem(' + item.id + ')"><i class="bi bi-trash"></i></button></div></div>';
                     });
                 }
@@ -76,18 +76,8 @@ $(document).ready(function () {
         function updateSummaryPrices() {
             var selectedOption = $('#metodoPago option:selected');
             var paymentCurrency = (selectedOption.attr('data-moneda') || 'usd').toLowerCase();
-            var rates = window.TransalcaRates || { bcv: 0, usdt: 0 };
-            var bcv = parseFloat(rates.bcv || 0);
-            var usdt = parseFloat(rates.usdt || 0);
-
-            var formatVal = function (usdVal) {
-                if (paymentCurrency === 'bs' && bcv && usdt) {
-                    var precioDolar = (usdVal * usdt) / bcv;
-                    var bsVal = precioDolar * bcv;
-                    return 'Bs. ' + parseFloat(bsVal || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-                } else {
-                    return '$' + parseFloat(usdVal || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-                }
+            var formatVal = function (storeUsd) {
+                return formatStoreAmount(storeUsd, paymentCurrency === 'bs' ? 'VES' : 'USD');
             };
 
             $('#subtotal').text(formatVal(parseFloat($('#subtotal').attr('data-usd-price') || 0)));

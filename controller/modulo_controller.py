@@ -2,7 +2,7 @@ from flask import Blueprint, request, jsonify, session
 
 from model.scoped import scoped
 from model.modulo_model import ModuloModel
-from controller._guards import require_login, require_module, is_admin
+from controller._guards import require_login, require_module, admin_covers, explicit_permission
 from config.validation import ValidationError
 
 modulo_bp = Blueprint('modulos', __name__)
@@ -11,14 +11,8 @@ model = scoped(ModuloModel)
 
 def _filtered_sidebar():
     modules = model.ejecutar("get_sidebar_modules")
-    if is_admin():
-        return modules
-    perms = session.get('permisos') or {}
-    visible = []
-    for item in modules:
-        if item.get('publico') or (perms.get(item['nombre']) or {}).get('leer'):
-            visible.append(item)
-    return visible
+    return [item for item in modules
+            if item.get('publico') or admin_covers(item['nombre']) or explicit_permission(item['nombre'], 'leer')]
 
 
 @modulo_bp.route('/', methods=['GET'])

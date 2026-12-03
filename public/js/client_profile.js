@@ -1,4 +1,4 @@
-const PHONE_REGEX_PROFILE = /^04\d{9}$/;
+const PHONE_REGEX_PROFILE = /^04(?:12|14|16|22|24|26)\d{7}$/;
 const PHONE_NUMBER_REGEX_PROFILE = /^\d{7}$/;
 const ALLOWED_FUEL_TYPES = ['gasolina', 'gasoil', 'otro'];
 const Validator = {

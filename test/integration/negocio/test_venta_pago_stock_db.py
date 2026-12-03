@@ -1,6 +1,9 @@
+from decimal import ROUND_HALF_UP, Decimal
+
 import pytest
 
 from helpers.archivos import png
+from helpers.test_data import FAKE_RATES, FAKE_USDT_VES
 
 
 @pytest.fixture
@@ -65,7 +68,9 @@ class TestCompraYAprobacion:
         precio = _fila(db, "SELECT precio_producto FROM productos WHERE codigo = %s", (producto,))["precio_producto"]
         orden, _ = _orden_y_comprobante(db, _comprar(cliente_a, producto, 4))
         total = _fila(db, "SELECT total_orden_venta FROM ordenes_venta WHERE id_orden_venta = %s", (orden,))["total_orden_venta"]
-        assert float(total) == pytest.approx(float(precio) * 4)
+        factor = Decimal(str(FAKE_USDT_VES)) / Decimal(str(FAKE_RATES["usd"]))
+        precio_tienda = (Decimal(str(precio)) * factor).quantize(Decimal("0.01"), ROUND_HALF_UP)
+        assert Decimal(str(total)) == precio_tienda * 4
 
     def test_aprobar_el_pago_aprueba_la_orden_y_descuenta_stock(self, cliente_a, admin, db, producto, uploads):
         orden, comprobante = _orden_y_comprobante(db, _comprar(cliente_a, producto, 3))

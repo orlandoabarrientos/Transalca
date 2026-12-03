@@ -61,7 +61,7 @@ UPLOAD_FOLDER = os.getenv("TRANSALCA_UPLOAD_FOLDER", "public/assets")
 BACKUP_FOLDER = os.getenv("TRANSALCA_BACKUP_FOLDER", "respaldos")
 MAIL_SERVER = os.getenv("TRANSALCA_MAIL_SERVER", "mail.spacemail.com")
 MAIL_PORT = _env_int("TRANSALCA_MAIL_PORT", 465)
-MAIL_USERNAME = os.getenv("TRANSALCA_MAIL_USERNAME", "info@transalcagroup.com")
+MAIL_USERNAME = os.getenv("TRANSALCA_MAIL_USERNAME", "noreply@transalcagroup.com")
 MAIL_PASSWORD = os.getenv("TRANSALCA_MAIL_PASSWORD", "Transalca123.")
 MAIL_SENDER_NAME = os.getenv("TRANSALCA_MAIL_SENDER_NAME", "Transalca C.A.")
 MAIL_DEFAULT_SENDER = os.getenv("TRANSALCA_MAIL_DEFAULT_SENDER", f"{MAIL_SENDER_NAME} <{MAIL_USERNAME}>")
@@ -92,4 +92,8 @@ ALLOWED_ORIGINS = _LOCAL_DEV_ORIGINS | {
 TURNSTILE_SITE_KEY = os.getenv("TRANSALCA_TURNSTILE_SITE_KEY", "").strip()
 TURNSTILE_SECRET_KEY = os.getenv("TRANSALCA_TURNSTILE_SECRET_KEY", "").strip()
 TURNSTILE_VERIFY_URL = os.getenv("TRANSALCA_TURNSTILE_VERIFY_URL", "https://challenges.cloudflare.com/turnstile/v0/siteverify")
-TURNSTILE_ENABLED = _env_bool("TRANSALCA_TURNSTILE", True) and bool(TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY)
+USDT_MARKUP_PERCENT = os.getenv("TRANSALCA_USDT_MARKUP_PERCENT", "0").strip().replace(",", ".") or "0"
+TURNSTILE_HOSTNAMES = tuple(
+    host.strip().lower() for host in os.getenv("TRANSALCA_TURNSTILE_HOSTNAMES", "").split(",") if host.strip()
+)
+TURNSTILE_ENABLED =_env_bool("TRANSALCA_TURNSTILE", True) and bool(TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY)

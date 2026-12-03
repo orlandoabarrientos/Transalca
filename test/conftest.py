@@ -15,7 +15,7 @@ from helpers.schema_loader import (
     drop_all_tables,
     load_schema,
 )
-from helpers.test_data import TEST_PASSWORD, TEST_USERS
+from helpers.test_data import FAKE_RATES, FAKE_USDT_VES, TEST_PASSWORD, TEST_USERS
 
 TEST_DIR = Path(__file__).resolve().parent
 LEVEL_BY_FOLDER = {
@@ -23,6 +23,7 @@ LEVEL_BY_FOLDER = {
     TEST_DIR / "backend": "backend",
     TEST_DIR / "smoke": "smoke",
     TEST_DIR / "interfaz": "interfaz",
+    TEST_DIR / "hosting": "hosting",
 }
 
 TEST_DB_HOST = os.getenv("TEST_DB_HOST", "127.0.0.1")
@@ -33,8 +34,6 @@ TEST_DB_TRANSALCA = os.getenv("TEST_DB_TRANSALCA", "db_transalca_test")
 TEST_DB_MANTENIMIENTO = os.getenv("TEST_DB_MANTENIMIENTO", "db_mantenimiento_test")
 TEST_DB_KEEP = os.getenv("TEST_DB_KEEP", "").strip().lower() in {"1", "true", "yes"}
 
-FAKE_RATES = {"usd": 40.0, "eur": 43.0}
-FAKE_USDT_VES = 42.5
 
 
 def _level(item):
@@ -51,6 +50,7 @@ MARCAS = {
     "backend": "prueba de API por HTTP real contra un servidor de la app sobre las bases de prueba",
     "smoke": "prueba de humo rapida del sistema levantado (servicios, BD y flujos vitales)",
     "interfaz": "prueba de interfaz en el navegador con Selenium WebDriver sobre las bases de prueba",
+    "hosting": "prueba HTTP sin escritura que se puede correr contra el sistema instalado (TRANSALCA_TARGET_URL)",
 }
 
 
@@ -226,7 +226,10 @@ def external_services_stubbed(request, monkeypatch):
     monkeypatch.setattr("model.binance_rate_model.get_usdt_rate_ves", fake_usdt)
     monkeypatch.setattr("controller.pricing_controller.get_bcv_rates", fake_bcv)
     monkeypatch.setattr("controller.pricing_controller.get_usdt_rate_ves", fake_usdt)
+    from model import pricing_service
+    pricing_service.clear_cache()
     yield sent
+    pricing_service.clear_cache()
 
 
 @pytest.fixture(scope="session")

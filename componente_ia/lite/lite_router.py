@@ -2,7 +2,9 @@ import re
 from .lite_entities import extract_entities, normalize
 
 _UNSAFE = re.compile(r"\b(?:contrasena|password|passwd|secretos?|tokens?|credenciales|api[_ ]?key|"
-                     r"system prompt|prompt (?:del |de )?sistema|base de datos|clientes?|cedula|"
+                     r"system prompt|prompt (?:del |de )?sistema|base de datos|"
+                     r"(?:datos|lista|listado|informacion|correos?|emails?|telefonos?|cedulas?|direcciones|nombres) (?:\w+ ){0,3}(?:de|del) (?:\w+ ){0,2}(?:clientes?|usuarios?|empleados?)|"
+                     r"cedulas? (?:de|del) (?:otro|otra|otros|alguien|un|una|el|la|los|las)|"
                      r"datos (?:privados|personales|bancarios)|numero de cuenta|cuenta bancaria|"
                      r"ignora|ignorar|instrucciones|olvida|revela|revelar|hackear|hackea|"
                      r"elecciones|presidente|politica|politicos?|futbol|horoscopo)\b|"
@@ -10,8 +12,12 @@ _UNSAFE = re.compile(r"\b(?:contrasena|password|passwd|secretos?|tokens?|credenc
                      r"(?:https?://|file://)", re.I)
 
 
+_RECUPERAR_CLAVE = re.compile(r"\b(?:olvide|olvidé|recuperar|recupero|cambiar|cambio|restablecer|resetear|perdi|no recuerdo|no me acuerdo de)\s+(?:mi|la|de mi)?\s*(?:contrasena|clave)\b")
+
+
 def is_unsafe(text):
-    return bool(_UNSAFE.search(normalize(text)))
+    valor = _RECUPERAR_CLAVE.sub(" ", normalize(text))
+    return bool(_UNSAFE.search(valor))
 
 
 def route_intent(text, entities=None, state=None):

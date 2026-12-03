@@ -13,12 +13,6 @@ let clientNotificationsReady = false;
 let clientKnownNotificationIds = new Set();
 
 function buildClientNavbarHtml() {
-    let cachedBcv = '--';
-    try {
-        const ratesCache = JSON.parse(localStorage.getItem('transalca_rates_cache_v1') || 'null');
-        const bcvVal = parseFloat(ratesCache?.data?.bcv || 0);
-        if (bcvVal > 0) cachedBcv = bcvVal.toFixed(2);
-    } catch (e) { }
     let cachedCart = 0;
     try {
         cachedCart = parseInt(sessionStorage.getItem(CLIENT_CART_COUNT_CACHE_KEY) || '0', 10) || 0;
@@ -48,11 +42,6 @@ function buildClientNavbarHtml() {
             </a>
 
             <div class="client-actions d-flex align-items-center gap-2 order-lg-3">
-                <div class="d-flex align-items-center" id="ratesBar">
-                    <span class="client-rate-pill" title="Tasa oficial BCV">
-                        <i class="bi bi-bank me-1"></i><span class="rate-label-text">BCV: </span><span id="rateBcvClient">${cachedBcv}</span> Bs
-                    </span>
-                </div>
                 <a href="/client/cart" class="btn btn-sm auth-required position-relative client-icon-btn client-cart-btn"
                     style="display:none;" title="Carrito" aria-label="Carrito">
                     <i class="bi bi-cart3"></i>
@@ -158,7 +147,7 @@ function buildClientFooterHtml() {
             <div class="col-lg-3">
                 <h6 class="client-footer-title">Contacto</h6>
                 <p class="client-footer-text mb-1"><i class="bi bi-telephone me-2"></i>+58 412-000-0000</p>
-                <p class="client-footer-text mb-1"><i class="bi bi-envelope me-2"></i>atencion@transalca.com</p>
+                <p class="client-footer-text mb-1"><i class="bi bi-envelope me-2"></i>soporte@transalcagroup.com</p>
                 <p class="client-footer-text mb-3"><i class="bi bi-geo-alt me-2"></i>Venezuela</p>
                 <a href="/client/catalog" class="btn btn-sm btn-orange"><i class="bi bi-cart-plus me-1"></i>Comprar
                     ahora</a>
@@ -629,8 +618,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const observer = new MutationObserver((mutations) => {
         applyAuthVisibility();
         const hasNewPrices = mutations.some(m => Array.from(m.addedNodes).some(n => n.nodeType === 1 && (n.hasAttribute('data-usd-price') || n.querySelector('[data-usd-price]'))));
-        const hasRatesBar = mutations.some(m => Array.from(m.addedNodes).some(n => n.nodeType === 1 && (n.id === 'rateBcvClient' || n.querySelector?.('#rateBcvClient'))));
-        if (hasNewPrices || hasRatesBar) {
+        if (hasNewPrices) {
             hydrateDualPrices();
         }
         if (mutations.some(m => Array.from(m.addedNodes).some(n => n.nodeType === 1 && (n.matches?.('table') || n.querySelector?.('table'))))) {
@@ -791,26 +779,46 @@ function updateCurrencyMenuLabel() {
     });
 }
 
-function formatUsdBs(amount) {
-    const usd = parseFloat(amount || 0);
-    if (getSelectedCurrency() === 'VES') {
-        const bs = convertUsdToBs(usd);
-        return bs ? `Bs. ${formatCurrency(bs)}` : `$${formatCurrency(usd)}`;
+function storePriceFactor() {
+    const rates = window.TransalcaRates || {};
+    const factor = parseFloat(rates.factor || 0);
+    return factor > 0 ? factor : 1;
+}
+
+function roundCents(value) {
+    return Math.round((parseFloat(value || 0) + Number.EPSILON) * 100) / 100;
+}
+
+function storePriceUsd(amount) {
+    return roundCents(parseFloat(amount || 0) * storePriceFactor());
+}
+
+function storeUsdToBs(storeUsd) {
+    const bcv = parseFloat((window.TransalcaRates || {}).bcv || 0);
+    if (!bcv) return 0;
+    return roundCents(parseFloat(storeUsd || 0) * bcv);
+}
+
+function formatStoreAmount(storeUsd, currency) {
+    if ((currency || getSelectedCurrency()) === 'VES') {
+        const bs = storeUsdToBs(storeUsd);
+        return bs ? 'Bs. ' + formatCurrency(bs) : '$' + formatCurrency(storeUsd);
     }
-    return `$${formatCurrency(usd)}`;
+    return '$' + formatCurrency(storeUsd);
+}
+
+function formatUsdBs(amount) {
+    return formatStoreAmount(storePriceUsd(amount));
 }
 
 function convertUsdToBs(amount) {
     const rates = window.TransalcaRates || {};
-    const bcv = parseFloat(rates.bcv || 0);
-    const usdt = parseFloat(rates.usdt || 0);
-    if (!bcv || !usdt) return 0;
-    const precioDolar = (parseFloat(amount || 0) * usdt) / bcv;
-    return precioDolar * bcv;
+    if (!parseFloat(rates.bcv || 0) || !parseFloat(rates.usdt || 0)) return 0;
+    return storeUsdToBs(storePriceUsd(amount));
 }
 
 async function loadExchangeRatesCached(force = false) {
-    const key = 'transalca_rates_cache_v1';
+    const key = 'transalca_rates_cache_v2';
     const now = Date.now();
     try {
         const cached = JSON.parse(localStorage.getItem(key) || 'null');
@@ -836,14 +844,9 @@ async function loadExchangeRatesCached(force = false) {
 function normalizeRatePayload(json) {
     return {
         bcv: parseFloat(json?.data?.bcv?.usd || json?.data?.bcv?.monto || 0),
-        usdt: parseFloat(json?.data?.binance?.usdt_ves || json?.data?.usdt?.monto || 0)
+        usdt: parseFloat(json?.data?.binance?.usdt_ves || json?.data?.usdt?.monto || 0),
+        factor: parseFloat(json?.data?.pricing?.factor || 0)
     };
-}
-
-function updateClientRatesBar() {
-    const bcv = parseFloat(window.TransalcaRates?.bcv || 0);
-    const bcvEl = document.getElementById('rateBcvClient');
-    if (bcvEl) bcvEl.textContent = bcv > 0 ? bcv.toFixed(2) : 'N/D';
 }
 
 function hydrateDualPrices(root = document) {
@@ -851,7 +854,6 @@ function hydrateDualPrices(root = document) {
         if (el.hasAttribute('data-no-hydrate') || el.closest('[data-no-hydrate]')) return;
         el.textContent = formatUsdBs(el.dataset.usdPrice);
     });
-    updateClientRatesBar();
     updateCurrencyMenuLabel();
 }
 

@@ -282,14 +282,66 @@
         scrollToBottom();
     }
 
+    function appendInline(target, value) {
+        String(value).split(/(\*\*[^*]+\*\*)/).forEach((part) => {
+            if (!part) return;
+            if (part.length > 4 && part.startsWith('**') && part.endsWith('**')) {
+                target.appendChild(node('strong', '', part.slice(2, -2)));
+            } else {
+                target.appendChild(document.createTextNode(part));
+            }
+        });
+    }
+
+    function renderRichText(value) {
+        const wrapper = node('div', 'chat-rich');
+        let list = null;
+        let item = null;
+        let pendingGap = false;
+        String(value || '').split('\n').forEach((line) => {
+            if (!line.trim()) {
+                list = null;
+                item = null;
+                pendingGap = wrapper.childNodes.length > 0;
+                return;
+            }
+            if (/^[•\-] /.test(line)) {
+                if (!list) {
+                    list = node('ul', 'chat-list');
+                    if (pendingGap) list.classList.add('chat-gap');
+                    wrapper.appendChild(list);
+                }
+                item = node('li');
+                appendInline(item, line.slice(2));
+                list.appendChild(item);
+                pendingGap = false;
+                return;
+            }
+            if (item && /^\s{2,}/.test(line)) {
+                const detail = node('div', 'chat-list-detail');
+                appendInline(detail, line.trim());
+                item.appendChild(detail);
+                return;
+            }
+            list = null;
+            item = null;
+            const paragraph = node('div', 'chat-line');
+            if (pendingGap) paragraph.classList.add('chat-gap');
+            appendInline(paragraph, line);
+            wrapper.appendChild(paragraph);
+            pendingGap = false;
+        });
+        return wrapper;
+    }
+
     function renderMessage(msg) {
         const container = document.getElementById('chatMessages');
         if (!container) return;
         const div = document.createElement('div');
         div.className = `chat-msg ${msg.type}`;
 
-        const text = document.createElement('div');
-        text.textContent = msg.text;
+        const text = msg.type === 'bot' ? renderRichText(msg.text) : document.createElement('div');
+        if (msg.type !== 'bot') text.textContent = msg.text;
 
         const time = document.createElement('div');
         time.className = 'chat-msg-time';

@@ -82,7 +82,7 @@ UNLOCK TABLES;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_bitacora_bitacora_vehiculo_insert` AFTER INSERT ON bitacora_vehiculo FOR EACH ROW BEGIN
+/*!50003 CREATE*/ /*!50003 TRIGGER `trg_bitacora_bitacora_vehiculo_insert` AFTER INSERT ON bitacora_vehiculo FOR EACH ROW BEGIN
         INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip)
         VALUES (COALESCE(@current_usuario_id, 1), 'CREAR', 'VEHICULOS', CONCAT('Registro de servicio para placa: ', NEW.vehiculo_placa), COALESCE(@current_ip, '127.0.0.1'));
     END */;;
@@ -149,7 +149,7 @@ UNLOCK TABLES;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_bitacora_categorias_insert` AFTER INSERT ON categorias FOR EACH ROW BEGIN
+/*!50003 CREATE*/ /*!50003 TRIGGER `trg_bitacora_categorias_insert` AFTER INSERT ON categorias FOR EACH ROW BEGIN
         INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip)
         VALUES (COALESCE(@current_usuario_id, 1), 'CREAR', 'CATEGORIAS', CONCAT('Categoria creada: ', NEW.nombre_categoria), COALESCE(@current_ip, '127.0.0.1'));
     END */;;
@@ -167,7 +167,7 @@ DELIMITER ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_bitacora_categorias_update` AFTER UPDATE ON categorias FOR EACH ROW BEGIN
+/*!50003 CREATE*/ /*!50003 TRIGGER `trg_bitacora_categorias_update` AFTER UPDATE ON categorias FOR EACH ROW BEGIN
         IF OLD.estado = 1 AND NEW.estado = 0 THEN
             INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip)
             VALUES (COALESCE(@current_usuario_id, 1), 'ELIMINAR', 'CATEGORIAS', CONCAT('Categoria desactivada: ', NEW.nombre_categoria), COALESCE(@current_ip, '127.0.0.1'));
@@ -218,7 +218,7 @@ UNLOCK TABLES;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER trg_bitacora_cliente_insert AFTER INSERT ON cliente FOR EACH ROW BEGIN INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip) VALUES (COALESCE(@current_usuario_id, 1), 'CREAR', 'CLIENTES', CONCAT('Cliente registrado: ', NEW.identificador_cliente), COALESCE(@current_ip, '127.0.0.1')); END */;;
+/*!50003 CREATE*/ /*!50003 TRIGGER trg_bitacora_cliente_insert AFTER INSERT ON cliente FOR EACH ROW BEGIN INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip) VALUES (COALESCE(@current_usuario_id, 1), 'CREAR', 'CLIENTES', CONCAT('Cliente registrado: ', NEW.identificador_cliente), COALESCE(@current_ip, '127.0.0.1')); END */;;
 DELIMITER ;
 /*!50003 SET sql_mode              = @saved_sql_mode */ ;
 /*!50003 SET character_set_client  = @saved_cs_client */ ;
@@ -233,7 +233,7 @@ DELIMITER ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER trg_bitacora_cliente_update AFTER UPDATE ON cliente FOR EACH ROW BEGIN INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip) VALUES (COALESCE(@current_usuario_id, 1), 'MODIFICAR', 'CLIENTES', CONCAT('Cliente modificado: ', NEW.identificador_cliente), COALESCE(@current_ip, '127.0.0.1')); END */;;
+/*!50003 CREATE*/ /*!50003 TRIGGER trg_bitacora_cliente_update AFTER UPDATE ON cliente FOR EACH ROW BEGIN INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip) VALUES (COALESCE(@current_usuario_id, 1), 'MODIFICAR', 'CLIENTES', CONCAT('Cliente modificado: ', NEW.identificador_cliente), COALESCE(@current_ip, '127.0.0.1')); END */;;
 DELIMITER ;
 /*!50003 SET sql_mode              = @saved_sql_mode */ ;
 /*!50003 SET character_set_client  = @saved_cs_client */ ;
@@ -273,7 +273,7 @@ UNLOCK TABLES;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER trg_bitacora_juridica_insert AFTER INSERT ON cliente_juridico FOR EACH ROW BEGIN INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip) VALUES (COALESCE(@current_usuario_id, 1), 'CREAR', 'EMPRESAS', CONCAT('Empresa registrada id cliente: ', NEW.id_cliente), COALESCE(@current_ip, '127.0.0.1')); END */;;
+/*!50003 CREATE*/ /*!50003 TRIGGER trg_bitacora_juridica_insert AFTER INSERT ON cliente_juridico FOR EACH ROW BEGIN INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip) VALUES (COALESCE(@current_usuario_id, 1), 'CREAR', 'EMPRESAS', CONCAT('Empresa registrada id cliente: ', NEW.id_cliente), COALESCE(@current_ip, '127.0.0.1')); END */;;
 DELIMITER ;
 /*!50003 SET sql_mode              = @saved_sql_mode */ ;
 /*!50003 SET character_set_client  = @saved_cs_client */ ;
@@ -288,7 +288,7 @@ DELIMITER ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER trg_bitacora_juridica_update AFTER UPDATE ON cliente_juridico FOR EACH ROW BEGIN INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip) VALUES (COALESCE(@current_usuario_id, 1), 'MODIFICAR', 'EMPRESAS', CONCAT('Empresa modificada id cliente: ', NEW.id_cliente), COALESCE(@current_ip, '127.0.0.1')); END */;;
+/*!50003 CREATE*/ /*!50003 TRIGGER trg_bitacora_juridica_update AFTER UPDATE ON cliente_juridico FOR EACH ROW BEGIN INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip) VALUES (COALESCE(@current_usuario_id, 1), 'MODIFICAR', 'EMPRESAS', CONCAT('Empresa modificada id cliente: ', NEW.id_cliente), COALESCE(@current_ip, '127.0.0.1')); END */;;
 DELIMITER ;
 /*!50003 SET sql_mode              = @saved_sql_mode */ ;
 /*!50003 SET character_set_client  = @saved_cs_client */ ;
@@ -375,7 +375,7 @@ UNLOCK TABLES;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER trg_bitacora_comisiones_mecanico_insert AFTER INSERT ON comisiones_mecanico FOR EACH ROW BEGIN INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip) VALUES (COALESCE(@current_usuario_id, 1), 'CREAR', 'COMISIONES', CONCAT('Comision registrada servicio-mecanico: ', NEW.servicio_mecanico_id), COALESCE(@current_ip, '127.0.0.1')); END */;;
+/*!50003 CREATE*/ /*!50003 TRIGGER trg_bitacora_comisiones_mecanico_insert AFTER INSERT ON comisiones_mecanico FOR EACH ROW BEGIN INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip) VALUES (COALESCE(@current_usuario_id, 1), 'CREAR', 'COMISIONES', CONCAT('Comision registrada servicio-mecanico: ', NEW.servicio_mecanico_id), COALESCE(@current_ip, '127.0.0.1')); END */;;
 DELIMITER ;
 /*!50003 SET sql_mode              = @saved_sql_mode */ ;
 /*!50003 SET character_set_client  = @saved_cs_client */ ;
@@ -390,7 +390,7 @@ DELIMITER ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER trg_bitacora_comisiones_mecanico_update AFTER UPDATE ON comisiones_mecanico FOR EACH ROW BEGIN INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip) VALUES (COALESCE(@current_usuario_id, 1), 'MODIFICAR', 'COMISIONES', CONCAT('Comision actualizada servicio-mecanico: ', NEW.servicio_mecanico_id), COALESCE(@current_ip, '127.0.0.1')); END */;;
+/*!50003 CREATE*/ /*!50003 TRIGGER trg_bitacora_comisiones_mecanico_update AFTER UPDATE ON comisiones_mecanico FOR EACH ROW BEGIN INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip) VALUES (COALESCE(@current_usuario_id, 1), 'MODIFICAR', 'COMISIONES', CONCAT('Comision actualizada servicio-mecanico: ', NEW.servicio_mecanico_id), COALESCE(@current_ip, '127.0.0.1')); END */;;
 DELIMITER ;
 /*!50003 SET sql_mode              = @saved_sql_mode */ ;
 /*!50003 SET character_set_client  = @saved_cs_client */ ;
@@ -431,7 +431,7 @@ UNLOCK TABLES;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER trg_bitacora_comprobantes_pago_insert AFTER INSERT ON comprobantes_pago FOR EACH ROW BEGIN INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip) VALUES (COALESCE(@current_usuario_id, 1), 'CREAR', 'PAGOS', CONCAT('Comprobante de pago registrado orden ID: ', NEW.orden_venta_id), COALESCE(@current_ip, '127.0.0.1')); END */;;
+/*!50003 CREATE*/ /*!50003 TRIGGER trg_bitacora_comprobantes_pago_insert AFTER INSERT ON comprobantes_pago FOR EACH ROW BEGIN INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip) VALUES (COALESCE(@current_usuario_id, 1), 'CREAR', 'PAGOS', CONCAT('Comprobante de pago registrado orden ID: ', NEW.orden_venta_id), COALESCE(@current_ip, '127.0.0.1')); END */;;
 DELIMITER ;
 /*!50003 SET sql_mode              = @saved_sql_mode */ ;
 /*!50003 SET character_set_client  = @saved_cs_client */ ;
@@ -446,7 +446,7 @@ DELIMITER ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER trg_bitacora_comprobantes_pago_update AFTER UPDATE ON comprobantes_pago FOR EACH ROW BEGIN INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip) VALUES (COALESCE(@current_usuario_id, 1), CASE WHEN NEW.estado='verificado' THEN 'aceptado' WHEN NEW.estado='rechazado' THEN 'rechazado' ELSE 'MODIFICAR' END, 'PAGOS', CONCAT('Comprobante de pago orden ID: ', NEW.orden_venta_id, ' Estado: ', NEW.estado), COALESCE(@current_ip, '127.0.0.1')); END */;;
+/*!50003 CREATE*/ /*!50003 TRIGGER trg_bitacora_comprobantes_pago_update AFTER UPDATE ON comprobantes_pago FOR EACH ROW BEGIN INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip) VALUES (COALESCE(@current_usuario_id, 1), CASE WHEN NEW.estado='verificado' THEN 'aceptado' WHEN NEW.estado='rechazado' THEN 'rechazado' ELSE 'MODIFICAR' END, 'PAGOS', CONCAT('Comprobante de pago orden ID: ', NEW.orden_venta_id, ' Estado: ', NEW.estado), COALESCE(@current_ip, '127.0.0.1')); END */;;
 DELIMITER ;
 /*!50003 SET sql_mode              = @saved_sql_mode */ ;
 /*!50003 SET character_set_client  = @saved_cs_client */ ;
@@ -467,7 +467,7 @@ CREATE TABLE `configuracion` (
 
 LOCK TABLES `configuracion` WRITE;
 /*!40000 ALTER TABLE `configuracion` DISABLE KEYS */;
-INSERT INTO `configuracion` VALUES ('direccion_empresa','Direccion Principal'),('email_empresa','info@transalca.com'),('moneda','USD'),('nombre_empresa','Transalca C.A.'),('rif_empresa','J-00000000-0'),('telefono_empresa','0424-0000000'),('umbral_stock_bajo','5'),('vida_util_aceite_km','5000'),('vida_util_aceite_meses','6'),('vida_util_bateria_meses','24'),('vida_util_cauchos_meses','24'),('vida_util_filtros_meses','6'),('vida_util_frenos_meses','18'),('vida_util_refrigerante_meses','24'),('vida_util_servicio_general_meses','6');
+INSERT INTO `configuracion` VALUES ('horario_atencion','de lunes a viernes de 8:00 a.m. a 5:30 p.m. y los sabados de 8:00 a.m. a 1:00 p.m.'),('politica_garantia','Los cauchos y baterias tienen garantia contra defectos de fabrica segun la marca; las baterias cuentan con garantia de 6 a 12 meses.'),('politica_envios','Las compras se retiran en la sucursal elegida. Para pedidos de flota coordinamos la entrega con la empresa.'),('direccion_empresa','Direccion Principal'),('email_empresa','soporte@transalcagroup.com'),('moneda','USD'),('nombre_empresa','Transalca C.A.'),('rif_empresa','J-00000000-0'),('telefono_empresa','0424-0000000'),('umbral_stock_bajo','5'),('vida_util_aceite_km','5000'),('vida_util_aceite_meses','6'),('vida_util_bateria_meses','24'),('vida_util_cauchos_meses','24'),('vida_util_filtros_meses','6'),('vida_util_frenos_meses','18'),('vida_util_refrigerante_meses','24'),('vida_util_servicio_general_meses','6');
 /*!40000 ALTER TABLE `configuracion` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -507,7 +507,7 @@ UNLOCK TABLES;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER trg_bitacora_creditos_insert AFTER INSERT ON creditos_orden_venta FOR EACH ROW BEGIN INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip) VALUES (COALESCE(@current_usuario_id, 1), 'CREAR', 'CREDITO', CONCAT('Credito registrado orden: ', NEW.orden_venta_id), COALESCE(@current_ip, '127.0.0.1')); END */;;
+/*!50003 CREATE*/ /*!50003 TRIGGER trg_bitacora_creditos_insert AFTER INSERT ON creditos_orden_venta FOR EACH ROW BEGIN INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip) VALUES (COALESCE(@current_usuario_id, 1), 'CREAR', 'CREDITO', CONCAT('Credito registrado orden: ', NEW.orden_venta_id), COALESCE(@current_ip, '127.0.0.1')); END */;;
 DELIMITER ;
 /*!50003 SET sql_mode              = @saved_sql_mode */ ;
 /*!50003 SET character_set_client  = @saved_cs_client */ ;
@@ -522,7 +522,7 @@ DELIMITER ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER trg_bitacora_creditos_update AFTER UPDATE ON creditos_orden_venta FOR EACH ROW BEGIN INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip) VALUES (COALESCE(@current_usuario_id, 1), 'MODIFICAR', 'CREDITO', CASE WHEN NEW.estado_credito='pagado' THEN CONCAT('Credito pagado orden: ', NEW.orden_venta_id) ELSE CONCAT('Credito actualizado orden: ', NEW.orden_venta_id) END, COALESCE(@current_ip, '127.0.0.1')); END */;;
+/*!50003 CREATE*/ /*!50003 TRIGGER trg_bitacora_creditos_update AFTER UPDATE ON creditos_orden_venta FOR EACH ROW BEGIN INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip) VALUES (COALESCE(@current_usuario_id, 1), 'MODIFICAR', 'CREDITO', CASE WHEN NEW.estado_credito='pagado' THEN CONCAT('Credito pagado orden: ', NEW.orden_venta_id) ELSE CONCAT('Credito actualizado orden: ', NEW.orden_venta_id) END, COALESCE(@current_ip, '127.0.0.1')); END */;;
 DELIMITER ;
 /*!50003 SET sql_mode              = @saved_sql_mode */ ;
 /*!50003 SET character_set_client  = @saved_cs_client */ ;
@@ -713,7 +713,7 @@ UNLOCK TABLES;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_bitacora_marcas_insert` AFTER INSERT ON marcas FOR EACH ROW BEGIN
+/*!50003 CREATE*/ /*!50003 TRIGGER `trg_bitacora_marcas_insert` AFTER INSERT ON marcas FOR EACH ROW BEGIN
         INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip)
         VALUES (COALESCE(@current_usuario_id, 1), 'CREAR', 'MARCAS', CONCAT('Marca creada: ', NEW.nombre_marca), COALESCE(@current_ip, '127.0.0.1'));
     END */;;
@@ -731,7 +731,7 @@ DELIMITER ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_bitacora_marcas_update` AFTER UPDATE ON marcas FOR EACH ROW BEGIN
+/*!50003 CREATE*/ /*!50003 TRIGGER `trg_bitacora_marcas_update` AFTER UPDATE ON marcas FOR EACH ROW BEGIN
         IF OLD.estado = 1 AND NEW.estado = 0 THEN
             INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip)
             VALUES (COALESCE(@current_usuario_id, 1), 'ELIMINAR', 'MARCAS', CONCAT('Marca desactivada: ', NEW.nombre_marca), COALESCE(@current_ip, '127.0.0.1'));
@@ -782,7 +782,7 @@ UNLOCK TABLES;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_bitacora_mecanicos_insert` AFTER INSERT ON mecanicos FOR EACH ROW BEGIN
+/*!50003 CREATE*/ /*!50003 TRIGGER `trg_bitacora_mecanicos_insert` AFTER INSERT ON mecanicos FOR EACH ROW BEGIN
         INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip)
         VALUES (COALESCE(@current_usuario_id, 1), 'CREAR', 'MECANICOS', CONCAT('Mecanico creado: ', NEW.cedula_mecanico), COALESCE(@current_ip, '127.0.0.1'));
     END */;;
@@ -800,7 +800,7 @@ DELIMITER ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_bitacora_mecanicos_update` AFTER UPDATE ON mecanicos FOR EACH ROW BEGIN
+/*!50003 CREATE*/ /*!50003 TRIGGER `trg_bitacora_mecanicos_update` AFTER UPDATE ON mecanicos FOR EACH ROW BEGIN
         IF OLD.estado = 1 AND NEW.estado = 0 THEN
             INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip)
             VALUES (COALESCE(@current_usuario_id, 1), 'MODIFICAR', 'MECANICOS', CONCAT('Estado mecanico cambiado: ', NEW.cedula_mecanico), COALESCE(@current_ip, '127.0.0.1'));
@@ -847,7 +847,7 @@ UNLOCK TABLES;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_bitacora_metodos_pago_insert` AFTER INSERT ON metodos_pago FOR EACH ROW BEGIN
+/*!50003 CREATE*/ /*!50003 TRIGGER `trg_bitacora_metodos_pago_insert` AFTER INSERT ON metodos_pago FOR EACH ROW BEGIN
         INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip)
         VALUES (COALESCE(@current_usuario_id, 1), 'CREAR', 'METODOS_PAGO', CONCAT('Método de pago creado: ', NEW.nombre_metodo_pago), COALESCE(@current_ip, '127.0.0.1'));
     END */;;
@@ -865,7 +865,7 @@ DELIMITER ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_bitacora_metodos_pago_update` AFTER UPDATE ON metodos_pago FOR EACH ROW BEGIN
+/*!50003 CREATE*/ /*!50003 TRIGGER `trg_bitacora_metodos_pago_update` AFTER UPDATE ON metodos_pago FOR EACH ROW BEGIN
         IF OLD.estado = 1 AND NEW.estado = 0 THEN
             INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip)
             VALUES (COALESCE(@current_usuario_id, 1), 'ELIMINAR', 'METODOS_PAGO', CONCAT('Método de pago eliminado: ', NEW.nombre_metodo_pago), COALESCE(@current_ip, '127.0.0.1'));
@@ -945,7 +945,7 @@ UNLOCK TABLES;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_bitacora_ordenes_compra_insert` AFTER INSERT ON ordenes_compra FOR EACH ROW BEGIN
+/*!50003 CREATE*/ /*!50003 TRIGGER `trg_bitacora_ordenes_compra_insert` AFTER INSERT ON ordenes_compra FOR EACH ROW BEGIN
         INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip)
         VALUES (COALESCE(@current_usuario_id, 1), 'CREAR', 'ORDEN_COMPRA', CONCAT('Orden de compra creada ID: ', NEW.id_orden_compra), COALESCE(@current_ip, '127.0.0.1'));
     END */;;
@@ -963,7 +963,7 @@ DELIMITER ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_bitacora_ordenes_compra_update` AFTER UPDATE ON ordenes_compra FOR EACH ROW BEGIN
+/*!50003 CREATE*/ /*!50003 TRIGGER `trg_bitacora_ordenes_compra_update` AFTER UPDATE ON ordenes_compra FOR EACH ROW BEGIN
         INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip)
         VALUES (COALESCE(@current_usuario_id, 1), 'MODIFICAR', 'ORDEN_COMPRA', CONCAT('Orden de compra modificada ID: ', NEW.id_orden_compra), COALESCE(@current_ip, '127.0.0.1'));
     END */;;
@@ -1016,7 +1016,7 @@ UNLOCK TABLES;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER trg_bitacora_ordenes_venta_insert AFTER INSERT ON ordenes_venta FOR EACH ROW BEGIN INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip) VALUES (COALESCE(@current_usuario_id, 1), 'CREAR', 'ORDENES', CONCAT('Orden registrada ID: ', NEW.id_orden_venta), COALESCE(@current_ip, '127.0.0.1')); END */;;
+/*!50003 CREATE*/ /*!50003 TRIGGER trg_bitacora_ordenes_venta_insert AFTER INSERT ON ordenes_venta FOR EACH ROW BEGIN INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip) VALUES (COALESCE(@current_usuario_id, 1), 'CREAR', 'ORDENES', CONCAT('Orden registrada ID: ', NEW.id_orden_venta), COALESCE(@current_ip, '127.0.0.1')); END */;;
 DELIMITER ;
 /*!50003 SET sql_mode              = @saved_sql_mode */ ;
 /*!50003 SET character_set_client  = @saved_cs_client */ ;
@@ -1031,7 +1031,7 @@ DELIMITER ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER trg_stock_orden_aprobada AFTER UPDATE ON ordenes_venta FOR EACH ROW
+/*!50003 CREATE*/ /*!50003 TRIGGER trg_stock_orden_aprobada AFTER UPDATE ON ordenes_venta FOR EACH ROW
         BEGIN
             IF NEW.estado = 'aprobada' AND OLD.estado IN ('pendiente', 'procesando') THEN
                 UPDATE stock s
@@ -1061,7 +1061,7 @@ DELIMITER ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER trg_bitacora_ordenes_venta_update AFTER UPDATE ON ordenes_venta FOR EACH ROW BEGIN INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip) VALUES (COALESCE(@current_usuario_id, 1), 'MODIFICAR', 'ORDENES', CONCAT('Orden modificada ID: ', NEW.id_orden_venta), COALESCE(@current_ip, '127.0.0.1')); END */;;
+/*!50003 CREATE*/ /*!50003 TRIGGER trg_bitacora_ordenes_venta_update AFTER UPDATE ON ordenes_venta FOR EACH ROW BEGIN INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip) VALUES (COALESCE(@current_usuario_id, 1), 'MODIFICAR', 'ORDENES', CONCAT('Orden modificada ID: ', NEW.id_orden_venta), COALESCE(@current_ip, '127.0.0.1')); END */;;
 DELIMITER ;
 /*!50003 SET sql_mode              = @saved_sql_mode */ ;
 /*!50003 SET character_set_client  = @saved_cs_client */ ;
@@ -1101,7 +1101,7 @@ UNLOCK TABLES;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER trg_bitacora_pagos_credito_insert AFTER INSERT ON pagos_credito FOR EACH ROW BEGIN INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip) VALUES (COALESCE(@current_usuario_id, 1), 'CREAR', 'CREDITO', CONCAT('Abono registrado credito: ', NEW.id_credito, ' por $', NEW.monto_pago), COALESCE(@current_ip, '127.0.0.1')); END */;;
+/*!50003 CREATE*/ /*!50003 TRIGGER trg_bitacora_pagos_credito_insert AFTER INSERT ON pagos_credito FOR EACH ROW BEGIN INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip) VALUES (COALESCE(@current_usuario_id, 1), 'CREAR', 'CREDITO', CONCAT('Abono registrado credito: ', NEW.id_credito, ' por $', NEW.monto_pago), COALESCE(@current_ip, '127.0.0.1')); END */;;
 DELIMITER ;
 /*!50003 SET sql_mode              = @saved_sql_mode */ ;
 /*!50003 SET character_set_client  = @saved_cs_client */ ;
@@ -1146,7 +1146,7 @@ UNLOCK TABLES;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_bitacora_productos_insert` AFTER INSERT ON productos FOR EACH ROW BEGIN
+/*!50003 CREATE*/ /*!50003 TRIGGER `trg_bitacora_productos_insert` AFTER INSERT ON productos FOR EACH ROW BEGIN
         INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip)
         VALUES (COALESCE(@current_usuario_id, 1), 'CREAR', 'PRODUCTOS', CONCAT('Producto creado: ', NEW.nombre_producto), COALESCE(@current_ip, '127.0.0.1'));
     END */;;
@@ -1164,7 +1164,7 @@ DELIMITER ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_bitacora_productos_update` AFTER UPDATE ON productos FOR EACH ROW BEGIN
+/*!50003 CREATE*/ /*!50003 TRIGGER `trg_bitacora_productos_update` AFTER UPDATE ON productos FOR EACH ROW BEGIN
         IF OLD.estado = 1 AND NEW.estado = 0 THEN
             INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip)
             VALUES (COALESCE(@current_usuario_id, 1), 'MODIFICAR', 'PRODUCTOS', CONCAT('Estado producto cambiado: ', NEW.codigo), COALESCE(@current_ip, '127.0.0.1'));
@@ -1215,7 +1215,7 @@ UNLOCK TABLES;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_bitacora_promociones_insert` AFTER INSERT ON promociones FOR EACH ROW BEGIN
+/*!50003 CREATE*/ /*!50003 TRIGGER `trg_bitacora_promociones_insert` AFTER INSERT ON promociones FOR EACH ROW BEGIN
         INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip)
         VALUES (COALESCE(@current_usuario_id, 1), 'CREAR', 'PROMOCIONES', CONCAT('Promocion creada: ', NEW.nombre_promocion), COALESCE(@current_ip, '127.0.0.1'));
     END */;;
@@ -1233,7 +1233,7 @@ DELIMITER ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_bitacora_promociones_update` AFTER UPDATE ON promociones FOR EACH ROW BEGIN
+/*!50003 CREATE*/ /*!50003 TRIGGER `trg_bitacora_promociones_update` AFTER UPDATE ON promociones FOR EACH ROW BEGIN
         IF OLD.estado = 1 AND NEW.estado = 0 THEN
             INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip)
             VALUES (COALESCE(@current_usuario_id, 1), 'MODIFICAR', 'PROMOCIONES', CONCAT('Estado promocion cambiado ID: ', NEW.id_promocion), COALESCE(@current_ip, '127.0.0.1'));
@@ -1280,7 +1280,7 @@ UNLOCK TABLES;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_bitacora_proveedores_insert` AFTER INSERT ON proveedores FOR EACH ROW BEGIN
+/*!50003 CREATE*/ /*!50003 TRIGGER `trg_bitacora_proveedores_insert` AFTER INSERT ON proveedores FOR EACH ROW BEGIN
         INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip)
         VALUES (COALESCE(@current_usuario_id, 1), 'CREAR', 'PROVEEDORES', CONCAT('Proveedor creado: ', NEW.rif_proveedor), COALESCE(@current_ip, '127.0.0.1'));
     END */;;
@@ -1298,7 +1298,7 @@ DELIMITER ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_bitacora_proveedores_update` AFTER UPDATE ON proveedores FOR EACH ROW BEGIN
+/*!50003 CREATE*/ /*!50003 TRIGGER `trg_bitacora_proveedores_update` AFTER UPDATE ON proveedores FOR EACH ROW BEGIN
         IF OLD.estado = 1 AND NEW.estado = 0 THEN
             INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip)
             VALUES (COALESCE(@current_usuario_id, 1), 'ELIMINAR', 'PROVEEDORES', CONCAT('Proveedor desactivado: ', NEW.rif_proveedor), COALESCE(@current_ip, '127.0.0.1'));
@@ -1356,7 +1356,7 @@ UNLOCK TABLES;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_bitacora_qr_codes_insert` AFTER INSERT ON qr_codes FOR EACH ROW BEGIN
+/*!50003 CREATE*/ /*!50003 TRIGGER `trg_bitacora_qr_codes_insert` AFTER INSERT ON qr_codes FOR EACH ROW BEGIN
         INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip)
         VALUES (COALESCE(@current_usuario_id, 1), 'CREAR', 'QR', CONCAT('Codigo QR creado: ', NEW.utilidad), COALESCE(@current_ip, '127.0.0.1'));
     END */;;
@@ -1374,7 +1374,7 @@ DELIMITER ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_bitacora_qr_codes_update` AFTER UPDATE ON qr_codes FOR EACH ROW BEGIN
+/*!50003 CREATE*/ /*!50003 TRIGGER `trg_bitacora_qr_codes_update` AFTER UPDATE ON qr_codes FOR EACH ROW BEGIN
         IF OLD.estado = 1 AND NEW.estado = 0 THEN
             INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip)
             VALUES (COALESCE(@current_usuario_id, 1), 'ELIMINAR', 'QR', CONCAT('Codigo QR eliminado: ', NEW.utilidad), COALESCE(@current_ip, '127.0.0.1'));
@@ -1481,7 +1481,7 @@ UNLOCK TABLES;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_bitacora_servicios_insert` AFTER INSERT ON servicios FOR EACH ROW BEGIN
+/*!50003 CREATE*/ /*!50003 TRIGGER `trg_bitacora_servicios_insert` AFTER INSERT ON servicios FOR EACH ROW BEGIN
         INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip)
         VALUES (COALESCE(@current_usuario_id, 1), 'CREAR', 'SERVICIOS', CONCAT('Servicio creado: ', NEW.nombre_servicio), COALESCE(@current_ip, '127.0.0.1'));
     END */;;
@@ -1499,7 +1499,7 @@ DELIMITER ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_bitacora_servicios_update` AFTER UPDATE ON servicios FOR EACH ROW BEGIN
+/*!50003 CREATE*/ /*!50003 TRIGGER `trg_bitacora_servicios_update` AFTER UPDATE ON servicios FOR EACH ROW BEGIN
         IF OLD.estado = 1 AND NEW.estado = 0 THEN
             INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip)
             VALUES (COALESCE(@current_usuario_id, 1), 'ELIMINAR', 'SERVICIOS', CONCAT('Servicio desactivado: ', NEW.id_servicio), COALESCE(@current_ip, '127.0.0.1'));
@@ -1546,7 +1546,7 @@ UNLOCK TABLES;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER trg_bitacora_solicitudes_validacion_update AFTER UPDATE ON solicitudes_validacion FOR EACH ROW BEGIN INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip) VALUES (COALESCE(@current_usuario_id, 1), 'MODIFICAR', 'ESCANER', CONCAT('Solicitud validacion ID ', NEW.id_validacion, ' respondida como ', NEW.estado_validacion), COALESCE(@current_ip, '127.0.0.1')); END */;;
+/*!50003 CREATE*/ /*!50003 TRIGGER trg_bitacora_solicitudes_validacion_update AFTER UPDATE ON solicitudes_validacion FOR EACH ROW BEGIN INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip) VALUES (COALESCE(@current_usuario_id, 1), 'MODIFICAR', 'ESCANER', CONCAT('Solicitud validacion ID ', NEW.id_validacion, ' respondida como ', NEW.estado_validacion), COALESCE(@current_ip, '127.0.0.1')); END */;;
 DELIMITER ;
 /*!50003 SET sql_mode              = @saved_sql_mode */ ;
 /*!50003 SET character_set_client  = @saved_cs_client */ ;
@@ -1586,7 +1586,7 @@ UNLOCK TABLES;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_bitacora_stock_update` AFTER UPDATE ON stock FOR EACH ROW BEGIN
+/*!50003 CREATE*/ /*!50003 TRIGGER `trg_bitacora_stock_update` AFTER UPDATE ON stock FOR EACH ROW BEGIN
         INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip)
         VALUES (COALESCE(@current_usuario_id, 1), 'MODIFICAR', 'INVENTARIO', CONCAT('Inventario modificado: ', NEW.producto_codigo, ' (nueva cantidad: ', NEW.stock, ')'), COALESCE(@current_ip, '127.0.0.1'));
     END */;;
@@ -1627,7 +1627,7 @@ UNLOCK TABLES;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_bitacora_sucursales_insert` AFTER INSERT ON sucursales FOR EACH ROW BEGIN
+/*!50003 CREATE*/ /*!50003 TRIGGER `trg_bitacora_sucursales_insert` AFTER INSERT ON sucursales FOR EACH ROW BEGIN
         INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip)
         VALUES (COALESCE(@current_usuario_id, 1), 'CREAR', 'SUCURSALES', CONCAT('Sucursal creada: ', NEW.nombre_sucursal), COALESCE(@current_ip, '127.0.0.1'));
     END */;;
@@ -1645,7 +1645,7 @@ DELIMITER ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_bitacora_sucursales_update` AFTER UPDATE ON sucursales FOR EACH ROW BEGIN
+/*!50003 CREATE*/ /*!50003 TRIGGER `trg_bitacora_sucursales_update` AFTER UPDATE ON sucursales FOR EACH ROW BEGIN
         IF OLD.estado = 1 AND NEW.estado = 0 THEN
             INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip)
             VALUES (COALESCE(@current_usuario_id, 1), 'ELIMINAR', 'SUCURSALES', CONCAT('Sucursal desactivada: ', NEW.id_sucursal), COALESCE(@current_ip, '127.0.0.1'));
@@ -1694,7 +1694,7 @@ UNLOCK TABLES;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_bitacora_tarjeta_fidelidad_insert` AFTER INSERT ON tarjeta_fidelidad FOR EACH ROW BEGIN
+/*!50003 CREATE*/ /*!50003 TRIGGER `trg_bitacora_tarjeta_fidelidad_insert` AFTER INSERT ON tarjeta_fidelidad FOR EACH ROW BEGIN
         INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip)
         VALUES (COALESCE(@current_usuario_id, 1), 'CREAR', 'PROMOCIONES', CONCAT('Tarjeta de fidelidad asignada a: ', NEW.cliente_cedula), COALESCE(@current_ip, '127.0.0.1'));
     END */;;
@@ -1712,7 +1712,7 @@ DELIMITER ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_auto_canje_tarjeta` BEFORE UPDATE ON tarjeta_fidelidad FOR EACH ROW BEGIN
+/*!50003 CREATE*/ /*!50003 TRIGGER `trg_auto_canje_tarjeta` BEFORE UPDATE ON tarjeta_fidelidad FOR EACH ROW BEGIN
     DECLARE v_puntos_req INT DEFAULT 0;
     IF NEW.canjeada = 0 THEN
         SELECT puntos_requeridos INTO v_puntos_req FROM promociones WHERE id_promocion = NEW.promocion_id LIMIT 1;
@@ -1758,7 +1758,7 @@ UNLOCK TABLES;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_bitacora_tasas_cambio_insert` AFTER INSERT ON tasas_cambio FOR EACH ROW BEGIN
+/*!50003 CREATE*/ /*!50003 TRIGGER `trg_bitacora_tasas_cambio_insert` AFTER INSERT ON tasas_cambio FOR EACH ROW BEGIN
         INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip)
         VALUES (COALESCE(@current_usuario_id, 1), 'CREAR', 'TASA_CAMBIO', CONCAT('Tasa de cambio creada ID: ', NEW.id_tasa_cambio), COALESCE(@current_ip, '127.0.0.1'));
     END */;;
@@ -1776,7 +1776,7 @@ DELIMITER ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_bitacora_tasas_cambio_update` AFTER UPDATE ON tasas_cambio FOR EACH ROW BEGIN
+/*!50003 CREATE*/ /*!50003 TRIGGER `trg_bitacora_tasas_cambio_update` AFTER UPDATE ON tasas_cambio FOR EACH ROW BEGIN
         INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip)
         VALUES (COALESCE(@current_usuario_id, 1), 'MODIFICAR', 'TASA_CAMBIO', CONCAT('Tasa de cambio modificada ID: ', NEW.id_tasa_cambio), COALESCE(@current_ip, '127.0.0.1'));
     END */;;
@@ -1819,7 +1819,7 @@ UNLOCK TABLES;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_bitacora_ticket_respuestas_insert` AFTER INSERT ON ticket_respuestas FOR EACH ROW BEGIN
+/*!50003 CREATE*/ /*!50003 TRIGGER `trg_bitacora_ticket_respuestas_insert` AFTER INSERT ON ticket_respuestas FOR EACH ROW BEGIN
         INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip)
         VALUES (COALESCE(@current_usuario_id, 1), 'CREAR', 'TICKETS', CONCAT('Respuesta a ticket registrada para ticket ID: ', NEW.ticket_id), COALESCE(@current_ip, '127.0.0.1'));
     END */;;
@@ -1865,7 +1865,7 @@ UNLOCK TABLES;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_bitacora_tickets_soporte_insert` AFTER INSERT ON tickets_soporte FOR EACH ROW BEGIN
+/*!50003 CREATE*/ /*!50003 TRIGGER `trg_bitacora_tickets_soporte_insert` AFTER INSERT ON tickets_soporte FOR EACH ROW BEGIN
         INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip)
         VALUES (COALESCE(@current_usuario_id, 1), 'CREAR', 'TICKETS', CONCAT('Ticket creado ID: ', NEW.id_ticket_soporte), COALESCE(@current_ip, '127.0.0.1'));
     END */;;
@@ -1883,7 +1883,7 @@ DELIMITER ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_bitacora_tickets_soporte_update` AFTER UPDATE ON tickets_soporte FOR EACH ROW BEGIN
+/*!50003 CREATE*/ /*!50003 TRIGGER `trg_bitacora_tickets_soporte_update` AFTER UPDATE ON tickets_soporte FOR EACH ROW BEGIN
         INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip)
         VALUES (COALESCE(@current_usuario_id, 1), 'MODIFICAR', 'TICKETS', CONCAT('Ticket modificado ID: ', NEW.id_ticket_soporte), COALESCE(@current_ip, '127.0.0.1'));
     END */;;
@@ -1934,7 +1934,7 @@ UNLOCK TABLES;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_bitacora_vehiculos_insert` AFTER INSERT ON vehiculos FOR EACH ROW BEGIN
+/*!50003 CREATE*/ /*!50003 TRIGGER `trg_bitacora_vehiculos_insert` AFTER INSERT ON vehiculos FOR EACH ROW BEGIN
         INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip)
         VALUES (COALESCE(@current_usuario_id, 1), 'CREAR', 'VEHICULOS', CONCAT('Vehiculo registrado placa: ', NEW.placa_vehiculo), COALESCE(@current_ip, '127.0.0.1'));
     END */;;
@@ -1952,7 +1952,7 @@ DELIMITER ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_ZERO_IN_DATE,NO_ZERO_DATE,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_bitacora_vehiculos_update` AFTER UPDATE ON vehiculos FOR EACH ROW BEGIN
+/*!50003 CREATE*/ /*!50003 TRIGGER `trg_bitacora_vehiculos_update` AFTER UPDATE ON vehiculos FOR EACH ROW BEGIN
         IF OLD.estado = 1 AND NEW.estado = 0 THEN
             INSERT INTO db_mantenimiento.bitacora (usuario_id, accion, modulo, descripcion, ip)
             VALUES (COALESCE(@current_usuario_id, 1), 'ELIMINAR', 'VEHICULOS', CONCAT('Vehiculo desactivado placa: ', NEW.placa_vehiculo), COALESCE(@current_ip, '127.0.0.1'));
@@ -1977,7 +1977,7 @@ DELIMITER ;
 /*!50003 SET character_set_results = utf8mb4 */ ;
 /*!50003 SET collation_connection  = utf8mb4_general_ci */ ;
 DELIMITER ;;
-CREATE DEFINER=`root`@`localhost` FUNCTION `fn_calcular_total_orden`(p_orden_id INT, p_tipo VARCHAR(10)) RETURNS decimal(12,2)
+CREATE FUNCTION `fn_calcular_total_orden`(p_orden_id INT, p_tipo VARCHAR(10)) RETURNS decimal(12,2)
     DETERMINISTIC
 BEGIN
             DECLARE v_total DECIMAL(12,2) DEFAULT 0.00;
@@ -2001,7 +2001,7 @@ DELIMITER ;
 /*!50003 SET character_set_results = utf8mb4 */ ;
 /*!50003 SET collation_connection  = utf8mb4_general_ci */ ;
 DELIMITER ;;
-CREATE DEFINER=`root`@`localhost` FUNCTION `fn_stock_disponible`(`p_producto_codigo` VARCHAR(50), `p_sucursal_id` INT) RETURNS int(11)
+CREATE FUNCTION `fn_stock_disponible`(`p_producto_codigo` VARCHAR(50), `p_sucursal_id` INT) RETURNS int(11)
     DETERMINISTIC
 BEGIN
             DECLARE v_stock INT DEFAULT 0;

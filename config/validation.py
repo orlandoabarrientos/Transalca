@@ -4,7 +4,8 @@ from decimal import Decimal, InvalidOperation
 from html import escape
 
 
-PHONE_RE = re.compile(r"^04\d{9}$")
+PHONE_PREFIXES = ("0412", "0414", "0416", "0422", "0424", "0426")
+PHONE_RE = re.compile(r"^04(?:12|14|16|22|24|26)[0-9]{7}$")
 EMAIL_RE = re.compile(r"^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$")
 PERSON_RE = re.compile(r"^[^\W\d_]+(?:[ '\-][^\W\d_]+)*$", re.UNICODE)
 SAFE_TEXT_RE = re.compile(r"^[^<>]{1,}$")
@@ -102,7 +103,7 @@ def normalize_phone(errors, value, field="telefono", required=True):
             errors[field] = "El telefono es obligatorio."
         return ""
     if not PHONE_RE.match(phone):
-        errors[field] = "El telefono debe tener 11 digitos y comenzar por 04. Ejemplo: 04121234567."
+        errors[field] = "El telefono debe tener 11 digitos y comenzar por 0412, 0414, 0416, 0422, 0424 o 0426. Ejemplo: 04121234567."
         return ""
     return phone
 

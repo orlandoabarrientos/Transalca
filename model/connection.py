@@ -1,4 +1,5 @@
 import logging
+import os
 import pymysql
 import re
 import threading
@@ -152,6 +153,11 @@ class Connection:
             "ON DUPLICATE KEY UPDATE", update_sql
         ])
 
+    @staticmethod
+    def reset_after_fork():
+        Connection._local = threading.local()
+
+
     def begin_transaction(self, db):
         conn = self.con_mantenimiento() if db == "mantenimiento" else self.con_transalca()
         conn.begin()
@@ -215,3 +221,7 @@ class Connection:
             if row:
                 return True
         return False
+
+
+if hasattr(os, "register_at_fork"):
+    os.register_at_fork(after_in_child=Connection.reset_after_fork)

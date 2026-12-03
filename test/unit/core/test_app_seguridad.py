@@ -96,7 +96,7 @@ class TestAutenticacionGlobal:
     def test_error_no_controlado_devuelve_500_sin_traza(self, client, mocker):
         mocker.patch("model.modulo_model.ModuloModel.ejecutar", side_effect=RuntimeError("detalle interno secreto"))
         with client.session_transaction() as s:
-            s.update(user_id=1, roles=["Administrador"])
+            s.update(user_id=1, user_tipo="empleado", roles=["Superusuario"], permisos={"modulos": {"leer": 1}})
         response = client.get("/api/modulos/")
         assert response.status_code == 500
         body = response.get_data(as_text=True)

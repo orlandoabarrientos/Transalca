@@ -29,6 +29,12 @@ def vendedor(live_server):
 
 
 @pytest.fixture
+def superusuario(live_server):
+    with ApiClient(live_server) as client:
+        yield http_login(client, TEST_USERS["superusuario"]["email"])
+
+
+@pytest.fixture
 def mecanico(live_server):
     with ApiClient(live_server) as client:
         yield http_login(client, TEST_USERS["mecanico"]["email"])

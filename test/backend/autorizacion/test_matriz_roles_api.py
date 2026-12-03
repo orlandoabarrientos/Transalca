@@ -45,6 +45,11 @@ def test_cliente_no_puede_escribir_en_administracion(cliente_compartido, method,
     assert cliente_compartido.request(method, path, json={}).status_code == 403
 
 
-@pytest.mark.parametrize("path", ["/api/users/", "/api/roles/", "/api/bitacora/", "/api/modulos/"])
+@pytest.mark.parametrize("path", ["/api/users/", "/api/roles/", "/api/bitacora/"])
 def test_admin_si_puede_leer(admin, path):
     assert admin.get(path).status_code == 200
+
+
+def test_el_modulo_de_modulos_es_solo_del_superusuario(admin, superusuario):
+    assert admin.get("/api/modulos/").status_code == 403
+    assert superusuario.get("/api/modulos/").status_code == 200

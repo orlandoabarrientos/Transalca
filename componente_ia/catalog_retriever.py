@@ -253,7 +253,7 @@ def _merge_active_branch_stock(raw_products, *, active_branches, branch_stock, s
         row['branch_stock'] = details
         row['stock_by_branch'] = details
         row['stock'] = sum(item['stock'] for item in details) if source_available else None
-        row['sucursal_nombre'] = ', '.join(item['name'] for item in details) or None
+        row['sucursal_nombre'] = ', '.join(item['name'] for item in details if item['stock'] > 0) or None
         row['sucursal_ids'] = ','.join(str(item['code']) for item in details if item.get('code')) or None
         synthetic_batches = sorted(synthetic_batches_by_code.get(code, set()))
         row['inventory_provenance'] = {

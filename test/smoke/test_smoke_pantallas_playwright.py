@@ -9,6 +9,8 @@ PANTALLAS_ADMIN = [
     "payment_methods", "tasas", "qr", "bitacora", "profile",
 ]
 
+PANTALLAS_SUPERUSUARIO = ["dashboard", "users", "roles", "products", "backup"]
+
 PANTALLAS_CLIENTE = ["home", "catalog", "cart", "my_orders", "profile", "my_loyalty", "vehicle_log", "help"]
 
 
@@ -44,3 +46,13 @@ def test_pantallas_del_portal_del_cliente(pagina_cliente, pantalla):
     assert re.search(rf"/client/{pantalla}$", pagina_cliente.url), pagina_cliente.url
     assert pagina_cliente.js_errors == []
     assert pagina_cliente.server_errors == []
+
+
+@pytest.mark.parametrize("pantalla", PANTALLAS_SUPERUSUARIO)
+def test_pantallas_del_superusuario(pagina_superusuario, pantalla):
+    response = pagina_superusuario.goto(f"/admin/{pantalla}")
+    assert response.status == 200
+    pagina_superusuario.wait_for_load_state("networkidle")
+    assert re.search(rf"/admin/{pantalla}$", pagina_superusuario.url), pagina_superusuario.url
+    assert pagina_superusuario.js_errors == []
+    assert pagina_superusuario.server_errors == []

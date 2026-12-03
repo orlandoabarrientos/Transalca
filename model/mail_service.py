@@ -119,7 +119,7 @@ class MailService:
                             {cta_block}
                             <div style="margin-top: 36px; padding-top: 24px; border-top: 1px solid #E2E8F0; text-align: center; font-size: 12px; color: #94A3B8; line-height: 1.6;">
                                 <p style="margin: 0 0 6px; font-weight: 700; color: #64748B;">Transalca C.A. &bull; RIF: J-40810142-3</p>
-                                <p style="margin: 0 0 6px;">Barquisimeto, Estado Lara, Venezuela &bull; <a href="mailto:info@transalcagroup.com" style="color: #E67E22; text-decoration: none; font-weight: 600;">info@transalcagroup.com</a></p>
+                                <p style="margin: 0 0 6px;">Barquisimeto, Estado Lara, Venezuela &bull; <a href="mailto:soporte@transalcagroup.com" style="color: #E67E22; text-decoration: none; font-weight: 600;">soporte@transalcagroup.com</a></p>
                                 <p style="margin: 12px 0 0; font-size: 11px; color: #94A3B8;">Este es un mensaje institucional automático. Por favor no responda directamente a esta casilla.</p>
                                 <p style="margin: 4px 0 0; font-size: 11px; color: #CBD5E1;">&copy; 2026 Transalca C.A. Todos los derechos reservados.</p>
                             </div>

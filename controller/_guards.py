@@ -1,6 +1,7 @@
 from flask import jsonify, session
 
 EMPLOYEE_TYPES = ('empleado', 'admin', 'vendedor', 'mecanico', 'soporte')
+RESERVED_MODULES = frozenset({'modulos'})
 
 
 def require_login():
@@ -29,22 +30,33 @@ def is_admin():
     return 'Administrador' in (session.get('roles') or [])
 
 
+def explicit_permission(modulo, accion='leer'):
+    perms = (session.get('permisos') or {}).get(modulo) or {}
+    return bool(perms.get(accion))
+
+
+def can_grant_reserved():
+    return all(explicit_permission(modulo, 'actualizar') for modulo in RESERVED_MODULES)
+
+
+def is_superuser():
+    return 'user_id' in session and is_employee() and can_grant_reserved()
+
+
+def admin_covers(modulo):
+    return is_superuser() or (is_admin() and modulo not in RESERVED_MODULES)
+
+
 def has_module_permission(modulo, accion='leer'):
     if 'user_id' not in session:
         return False
-    if is_admin():
-        return True
-    perms = (session.get('permisos') or {}).get(modulo) or {}
-    return bool(perms.get(accion))
+    return admin_covers(modulo) or explicit_permission(modulo, accion)
 
 
 def has_any_permission(*pairs):
     if 'user_id' not in session:
         return False
-    if is_admin():
-        return True
-    perms = session.get('permisos') or {}
-    return any(bool((perms.get(modulo) or {}).get(accion)) for modulo, accion in pairs)
+    return any(admin_covers(modulo) or explicit_permission(modulo, accion) for modulo, accion in pairs)
 
 
 def staff_can(*pairs):

@@ -65,3 +65,28 @@ class TestRolesApi:
         assert anon.get("/api/roles/").status_code == 401
         assert cliente_compartido.get("/api/roles/").status_code == 403
         assert vendedor.post("/api/roles/", json={"nombre": "RolNo " + unique_letters()}).status_code == 403
+
+
+class TestModulosReservados:
+
+    def test_el_administrador_no_puede_darse_el_modulo_de_modulos(self, admin):
+        nombre = "Rol " + unique_letters()
+        rid = admin.post("/api/roles/", json={
+            "nombre": nombre, "descripcion": "Intento de escalada",
+            "permisos": [{"modulo": "modulos", "leer": 1, "crear": 1, "actualizar": 1, "eliminar": 1},
+                         {"modulo": "productos", "leer": 1, "crear": 0, "actualizar": 0, "eliminar": 0}],
+        }).json()["id"]
+        assert admin.post(f"/api/roles/{rid}/permissions", json={"permisos": [
+            {"modulo": "modulos", "leer": 1, "crear": 1, "actualizar": 1, "eliminar": 1}]}).status_code == 200
+        perms = admin.get(f"/api/roles/{rid}/permissions").json()["data"]
+        assert all(p["modulo"] != "modulos" for p in perms)
+        admin.delete(f"/api/roles/{rid}")
+
+    def test_editar_el_rol_superusuario_no_le_quita_modulos(self, admin):
+        rid = next(r["id"] for r in admin.get("/api/roles/").json()["data"] if r["nombre"] == "Superusuario")
+        assert admin.post(f"/api/roles/{rid}/permissions", json={"permisos": []}).status_code == 200
+        perms = admin.get(f"/api/roles/{rid}/permissions").json()["data"]
+        assert any(p["modulo"] == "modulos" and int(p["leer"]) == 1 for p in perms)
+
+    def test_el_superusuario_si_administra_modulos(self, superusuario):
+        assert superusuario.get("/api/modulos/").status_code == 200

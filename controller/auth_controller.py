@@ -70,12 +70,15 @@ def do_login():
     try:
         data = request.get_json() or {}
         if turnstile_service.is_enabled():
-            token = turnstile_service.token_from(data)
-            if not token:
+            captcha, _codes = turnstile_service.check(turnstile_service.token_from(data), request.remote_addr)
+            if captcha == turnstile_service.MISSING:
                 return jsonify({"status": "error", "message": turnstile_service.MISSING_MESSAGE, "captcha": "required"}), 400
-            ok, _codes = turnstile_service.verify(token, request.remote_addr)
-            if not ok:
+            if captcha == turnstile_service.INVALID:
                 return jsonify({"status": "error", "message": turnstile_service.INVALID_MESSAGE, "captcha": "invalid"}), 400
+            if captcha == turnstile_service.LIMITED:
+                return jsonify({"status": "error", "message": turnstile_service.BUSY_MESSAGE, "captcha": "limited"}), 429
+            if captcha == turnstile_service.DEGRADED and not turnstile_service.allow_degraded(request.remote_addr):
+                return jsonify({"status": "error", "message": turnstile_service.BUSY_MESSAGE, "captcha": "limited"}), 429
         email, credential_value = model.ejecutar("validate_login", data)
         if login_throttle.is_locked(request.remote_addr, email):
             return jsonify({"status": "error", "message": "Demasiados intentos fallidos. Intente nuevamente en unos minutos."}), 429
@@ -98,6 +101,10 @@ def do_login():
         roles = model.ejecutar("get_user_roles", user['id'])
         session['roles'] = [r['nombre'] for r in roles]
         redirect_url = '/client/home' if user['tipo'] == 'cliente' else '/admin/dashboard'
+        if user['tipo'] != 'cliente' and 'Administrador' not in session['roles']:
+            visibles = [m for m, p in session['permisos'].items() if p.get('leer')]
+            if visibles == ['modulos']:
+                redirect_url = '/admin/modulos'
         requested_next = _safe_next_path(data.get('next'))
         if requested_next:
             redirect_url = requested_next

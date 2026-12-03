@@ -17,7 +17,6 @@ PANTALLAS = [
     ("qr", "Gestionar Códigos QR"),
     ("mechanics", "Gestionar Mecánicos"),
     ("payment_methods", "Gestionar Métodos de Pago"),
-    ("modulos", "Gestionar Módulos"),
     ("purchase_orders", "Orden de Compra"),
     ("orders_sales", "Reporte Orden de Venta"),
     ("payments", "Gestionar Pagos"),
@@ -104,6 +103,17 @@ class TestNavegacionDelPanel:
         WebDriverWait(admin_web.d, 15, ignored_exceptions=(NoSuchElementException,)).until(abrir)
         admin_web.esperar_url(f"/admin/{pagina}")
         assert titulo in admin_web.esperar("h4").text
+
+
+class TestModulosSoloSuperusuario:
+    def test_el_administrador_no_ve_modulos_en_el_menu(self, admin_web):
+        admin_web.esperar("a[href='/admin/dashboard']")
+        assert not admin_web.d.find_elements(By.CSS_SELECTOR, "a[href='/admin/modulos']")
+
+    def test_el_superusuario_ve_modulos_y_todo_lo_demas(self, superusuario_web):
+        superusuario_web.esperar("a[href='/admin/modulos']")
+        assert superusuario_web.d.find_elements(By.CSS_SELECTOR, "a[href='/admin/users']")
+        assert superusuario_web.d.find_elements(By.CSS_SELECTOR, "a[href='/admin/dashboard']")
 
 
 class TestFormularioDeCategorias:

@@ -1,6 +1,10 @@
+import os
+
 import pytest
 
 from helpers.api_client import unique_suffix
+
+DB_T = os.getenv("TEST_DB_TRANSALCA", "db_transalca_test")
 
 
 class TestRespaldosApi:
@@ -35,10 +39,10 @@ class TestRespaldosApi:
         ).status_code == 400
         assert admin.post(
             "/api/backup/upload",
-            files={"backup": ("db_transalca_test_fake.sql", b"DROP TABLE usuarios;", "text/plain")},
+            files={"backup": (f"{DB_T}_fake.sql", b"DROP TABLE usuarios;", "text/plain")},
         ).status_code == 400
 
-        nombre = f"db_transalca_test_up_{unique_suffix()}.sql"
+        nombre = f"{DB_T}_up_{unique_suffix()}.sql"
         contenido = b"-- Transalca backup\n-- Database: db_transalca_test\nSELECT 1;\n"
         ok = admin.post("/api/backup/upload", files={"backup": (nombre, contenido, "text/plain")})
         assert ok.status_code == 200, ok.text
@@ -59,10 +63,10 @@ class TestRespaldosApi:
         assert admin.delete(f"/api/backup/delete/{nombre}").status_code == 400
 
     def test_inexistente_y_restore_sin_archivo(self, admin):
-        assert admin.get("/api/backup/download/db_transalca_test_inexistente_999.sql").status_code == 404
-        assert admin.delete("/api/backup/delete/db_transalca_test_inexistente_999.sql").status_code == 404
+        assert admin.get(f"/api/backup/download/{DB_T}_inexistente_999.sql").status_code == 404
+        assert admin.delete(f"/api/backup/delete/{DB_T}_inexistente_999.sql").status_code == 404
         assert admin.post("/api/backup/restore", json={}).status_code == 400
-        assert admin.post("/api/backup/restore", json={"filename": "db_transalca_test_noexiste.sql"}).status_code == 400
+        assert admin.post("/api/backup/restore", json={"filename": f"{DB_T}_noexiste.sql"}).status_code == 400
 
     def test_autorizacion_cliente_vendedor_y_anonimo(self, anon, cliente_compartido, vendedor):
         assert anon.get("/api/backup/").status_code == 401

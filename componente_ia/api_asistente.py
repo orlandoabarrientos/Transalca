@@ -355,6 +355,8 @@ def learning_admin_panel():
 def _metrics_allowed():
     if os.getenv('ASSISTANT_METRICS_PUBLIC', '').strip().lower() in {'1', 'true', 'yes'}:
         return True
+    if current_app and current_app.config.get('TESTING') and current_app.config.get('ASSISTANT_STANDALONE'):
+        return True
     allowed = {'admin', 'administrador', 'empleado', 'soporte'}
     roles = session.get('roles') or []
     if isinstance(roles, (list, tuple, set)):
@@ -374,8 +376,11 @@ def _metrics_allowed():
         role = role.get('nombre') or role.get('name')
     return str(role or '').strip().lower() in allowed
 
+STANDALONE_PUBLIC_ASSETS = {'chat_widget.js', 'chat_widget.css', 'ia_learning_admin.js', 'ia_learning_admin.css'}
+
 def create_app():
     standalone = Flask(__name__)
+    standalone.config['ASSISTANT_STANDALONE'] = True
     logging.basicConfig(level=os.getenv('ASSISTANT_LOG_LEVEL', 'INFO'))
     standalone.register_blueprint(asistente_bp, url_prefix="/api/asistente")
 
@@ -391,6 +396,8 @@ def create_app():
 
     @standalone.get("/componente_ia/<path:filename>")
     def standalone_assets(filename):
+        if filename not in STANDALONE_PUBLIC_ASSETS:
+            return "No encontrado.", 404
         return send_from_directory(os.path.dirname(os.path.abspath(__file__)), filename)
 
     return standalone

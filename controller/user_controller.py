@@ -8,6 +8,28 @@ from config.validation import normalize_cedula, normalize_email, ValidationError
 user_bp = Blueprint('users', __name__)
 model = scoped(UserModel)
 
+PROTEGIDO = "Solo el superusuario puede eliminar, desactivar o cambiar el rol de un administrador."
+
+
+def _es_protegido(user_id):
+    for rol in model.ejecutar("get_user_roles", user_id) or []:
+        if rol.get('nombre') == 'Administrador' or model.ejecutar("role_has_reserved", rol.get('id')):
+            return True
+    return False
+
+
+def _bloqueado(user_id):
+    from controller._guards import is_superuser
+    return user_id != session.get('user_id') and not is_superuser() and _es_protegido(user_id)
+
+
+def _cambia_rol(user_id, data):
+    if 'rol_id' not in data:
+        return False
+    actuales = {str(r.get('id')) for r in model.ejecutar("get_user_roles", user_id) or []}
+    nuevo = data.get('rol_id')
+    return actuales != ({str(nuevo)} if nuevo not in (None, '') else set())
+
 
 @user_bp.route('/', methods=['GET'])
 def get_all():
@@ -80,7 +102,11 @@ def update(user_id):
     try:
         if 'user_id' not in session:
             return jsonify({"status": "error", "message": "No autorizado."}), 401
-        model.ejecutar("update_user", user_id, request.get_json() or {})
+        data = request.get_json(silent=True)
+        data = data if isinstance(data, dict) else {}
+        if _cambia_rol(user_id, data) and _bloqueado(user_id):
+            return jsonify({"status": "error", "message": PROTEGIDO}), 403
+        model.ejecutar("update_user", user_id, data)
         return jsonify({"status": "success", "message": "Usuario modificado correctamente."})
     except ValidationError as e:
         return jsonify({"status": "error", "message": e.message, "errors": e.errors}), 400
@@ -97,6 +123,8 @@ def delete(user_id):
             return jsonify({"status": "error", "message": "Usuario no encontrado."}), 404
         if user_id == session.get('user_id'):
             return jsonify({"status": "error", "message": "No puede eliminar su propia cuenta."}), 400
+        if _bloqueado(user_id):
+            return jsonify({"status": "error", "message": PROTEGIDO}), 403
         result = model.ejecutar("soft_delete", user_id)
         if result is False:
             return jsonify({"status": "error", "message": "No se puede eliminar al ultimo administrador."}), 400
@@ -117,6 +145,8 @@ def toggle_status(user_id):
             return jsonify({"status": "error", "message": "Usuario no encontrado."}), 404
         if user_id == session.get('user_id') and str(estado) == '0':
             return jsonify({"status": "error", "message": "No puede desactivar su propia cuenta."}), 400
+        if str(estado) == '0' and _bloqueado(user_id):
+            return jsonify({"status": "error", "message": PROTEGIDO}), 403
         model.ejecutar("update_status", user_id, estado)
         return jsonify({"status": "success", "message": "Usuario eliminado correctamente." if str(estado) == '0' else "Estado modificado correctamente."})
     except ValidationError as e:

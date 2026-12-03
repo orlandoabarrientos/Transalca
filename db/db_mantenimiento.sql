@@ -57,7 +57,7 @@ CREATE TABLE `permisos` (
 
 LOCK TABLES `permisos` WRITE;
 /*!40000 ALTER TABLE `permisos` DISABLE KEYS */;
-INSERT INTO `permisos` VALUES (1,1,'usuarios',1,1,1,1),(2,1,'roles',1,1,1,1),(3,1,'productos',1,1,1,1),(4,1,'categorias',1,1,1,1),(5,1,'marcas',1,1,1,1),(6,1,'proveedores',1,1,1,1),(7,1,'mecanicos',1,1,1,1),(8,1,'stock',1,1,1,1),(9,1,'servicios',1,1,1,1),(10,1,'promociones',1,1,1,1),(11,1,'ordenes',1,1,1,1),(12,1,'pagos',1,1,1,1),(13,1,'bitacora',0,1,0,0),(14,1,'reportes',0,1,0,0),(15,1,'respaldos',1,1,0,0),(16,1,'qr',1,1,1,1),(17,1,'sucursales',1,1,1,1),(18,1,'vehiculos',1,1,1,1),(19,1,'comisiones',1,1,1,1),(20,1,'tickets',1,1,1,1),(21,1,'notificaciones',1,1,1,1),(23,1,'tasas_avanzadas',1,1,1,1),(25,1,'filtros',1,1,1,1),(26,2,'productos',0,1,0,0),(27,2,'categorias',0,1,0,0),(28,2,'marcas',0,1,0,0),(29,2,'stock',0,1,1,0),(30,2,'servicios',0,1,1,0),(31,2,'ordenes',1,1,1,0),(32,2,'pagos',0,1,1,0),(33,2,'reportes',0,1,0,0),(34,3,'vehiculos',1,1,1,0),(35,3,'tickets',1,1,0,0),(36,3,'notificaciones',0,1,1,0),(38,4,'servicios',0,1,1,0),(39,4,'mecanicos',0,1,0,0),(40,4,'ordenes',0,1,0,0),(41,4,'vehiculos',0,1,0,0),(42,4,'comisiones',0,1,0,0),(43,4,'tickets',0,1,1,0),(44,4,'notificaciones',0,1,1,0),(50,1,'clientes',1,1,1,1),(66,1,'empresas',1,1,1,1),(67,1,'creditos',1,1,1,1),(68,1,'metodos_pago',1,1,1,1),(69,2,'creditos',0,1,1,0),(70,2,'metodos_pago',0,1,0,0),(71,1,'bitacora_vehiculo',1,1,1,1),(72,3,'bitacora_vehiculo',1,1,1,0),(73,4,'bitacora_vehiculo',0,1,0,0);
+INSERT INTO `permisos` VALUES (407,1,'dashboard',1,1,1,1),(408,6,'dashboard',1,1,1,1),(409,2,'dashboard',0,1,0,0),(410,1,'clientes',1,1,1,1),(411,6,'clientes',1,1,1,1),(412,2,'clientes',1,1,1,0),(413,1,'empresas',1,1,1,1),(414,6,'empresas',1,1,1,1),(415,2,'empresas',1,1,1,0),(416,1,'productos',1,1,1,1),(417,6,'productos',1,1,1,1),(418,2,'productos',0,1,0,0),(419,1,'categorias',1,1,1,1),(420,6,'categorias',1,1,1,1),(421,2,'categorias',0,1,0,0),(422,1,'marcas',1,1,1,1),(423,6,'marcas',1,1,1,1),(424,2,'marcas',0,1,0,0),(425,1,'proveedores',1,1,1,1),(426,6,'proveedores',1,1,1,1),(427,1,'orden_compra',1,1,1,1),(428,6,'orden_compra',1,1,1,1),(429,1,'stock',1,1,1,1),(430,6,'stock',1,1,1,1),(431,2,'stock',0,1,0,0),(432,1,'sucursales',1,1,1,1),(433,6,'sucursales',1,1,1,0),(434,2,'sucursales',0,1,0,0),(435,1,'servicios',1,1,1,1),(436,6,'servicios',1,1,1,1),(437,2,'servicios',0,1,0,0),(438,1,'servicio_mecanico',1,1,1,1),(439,6,'servicio_mecanico',1,1,1,1),(440,2,'servicio_mecanico',1,1,1,0),(441,1,'tickets',1,1,1,1),(442,6,'tickets',1,1,1,1),(443,1,'mecanicos',1,1,1,1),(444,6,'mecanicos',1,1,1,1),(445,1,'bitacora_vehiculo',1,1,1,1),(446,6,'bitacora_vehiculo',1,1,1,1),(447,2,'bitacora_vehiculo',1,1,1,0),(448,1,'creditos',1,1,1,1),(449,6,'creditos',1,1,1,1),(450,2,'creditos',1,1,1,0),(451,1,'pagos',1,1,1,1),(452,6,'pagos',1,1,1,1),(453,2,'pagos',1,1,1,0),(454,1,'metodos_pago',1,1,1,1),(455,6,'metodos_pago',1,1,1,0),(456,2,'metodos_pago',0,1,0,0),(457,1,'promociones',1,1,1,1),(458,6,'promociones',1,1,1,1),(459,2,'promociones',0,1,0,0),(460,1,'usuarios',1,1,1,1),(461,1,'roles',1,1,1,1),(462,1,'qr',1,1,1,1),(463,6,'qr',1,1,1,1),(464,2,'qr',0,1,0,0),(465,1,'escaner',1,1,1,1),(466,6,'escaner',1,1,1,1),(467,2,'escaner',1,1,1,0),(468,1,'tasas_avanzadas',1,1,1,1),(469,6,'tasas_avanzadas',1,1,1,0),(470,2,'tasas_avanzadas',0,1,0,0),(471,1,'ordenes',1,1,1,1),(472,6,'ordenes',1,1,1,1),(473,2,'ordenes',1,1,1,0),(474,1,'reportes',1,1,1,1),(475,6,'reportes',1,1,1,1),(476,2,'reportes',0,1,0,0),(477,1,'reportes_estadisticos',1,1,1,1),(478,6,'reportes_estadisticos',1,1,1,1),(479,1,'bitacora',1,1,1,1),(480,6,'bitacora',1,1,1,0),(481,1,'respaldos',1,1,1,1),(482,1,'perfil',1,1,1,1),(483,6,'perfil',1,1,1,1),(484,2,'perfil',0,1,1,0),(485,1,'guia',1,1,1,1),(486,6,'guia',1,1,1,1),(487,2,'guia',0,1,0,0),(488,1,'vehiculos',1,1,1,1),(489,6,'vehiculos',1,1,1,1),(490,2,'vehiculos',1,1,1,0),(491,1,'comisiones',1,1,1,1),(492,6,'comisiones',1,1,1,0),(493,1,'notificaciones',1,1,1,1),(494,6,'notificaciones',1,1,1,1),(495,2,'notificaciones',0,1,1,0),(496,1,'filtros',1,1,1,1),(497,6,'filtros',1,1,1,1),(498,1,'mantenimiento',1,1,1,1),(499,5,'modulos',1,1,1,1),(500,3,'bitacora_vehiculo',1,1,1,0),(501,3,'notificaciones',0,1,1,0),(502,3,'tickets',1,1,0,0),(503,3,'vehiculos',1,1,1,0),(504,3,'perfil',0,1,1,0),(505,4,'bitacora_vehiculo',1,1,1,0),(506,4,'comisiones',0,1,0,0),(507,4,'mecanicos',0,1,0,0),(508,4,'notificaciones',0,1,1,0),(509,4,'ordenes',0,1,0,0),(510,4,'servicios',0,1,0,0),(511,4,'servicio_mecanico',0,1,1,0),(512,4,'tickets',0,1,1,0),(513,4,'vehiculos',0,1,0,0),(514,4,'perfil',0,1,1,0),(515,5,'dashboard',1,1,1,1),(516,5,'clientes',1,1,1,1),(517,5,'empresas',1,1,1,1),(518,5,'productos',1,1,1,1),(519,5,'categorias',1,1,1,1),(520,5,'marcas',1,1,1,1),(521,5,'proveedores',1,1,1,1),(522,5,'orden_compra',1,1,1,1),(523,5,'stock',1,1,1,1),(524,5,'sucursales',1,1,1,1),(525,5,'servicios',1,1,1,1),(526,5,'servicio_mecanico',1,1,1,1),(527,5,'tickets',1,1,1,1),(528,5,'mecanicos',1,1,1,1),(529,5,'bitacora_vehiculo',1,1,1,1),(530,5,'creditos',1,1,1,1),(531,5,'pagos',1,1,1,1),(532,5,'metodos_pago',1,1,1,1),(533,5,'promociones',1,1,1,1),(534,5,'usuarios',1,1,1,1),(535,5,'roles',1,1,1,1),(536,5,'qr',1,1,1,1),(537,5,'escaner',1,1,1,1),(538,5,'tasas_avanzadas',1,1,1,1),(539,5,'ordenes',1,1,1,1),(540,5,'reportes',1,1,1,1),(541,5,'reportes_estadisticos',1,1,1,1),(542,5,'bitacora',1,1,1,1),(543,5,'respaldos',1,1,1,1),(544,5,'perfil',1,1,1,1),(545,5,'guia',1,1,1,1),(546,5,'vehiculos',1,1,1,1),(547,5,'comisiones',1,1,1,1),(548,5,'notificaciones',1,1,1,1),(549,5,'filtros',1,1,1,1),(550,5,'mantenimiento',1,1,1,1);
 /*!40000 ALTER TABLE `permisos` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -72,13 +72,13 @@ CREATE TABLE `roles` (
   `estado` tinyint(1) DEFAULT 1,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 
 LOCK TABLES `roles` WRITE;
 /*!40000 ALTER TABLE `roles` DISABLE KEYS */;
-INSERT INTO `roles` VALUES (1,'Administrador','Acceso total al sistema',1,'2026-04-30 04:16:33'),(2,'Vendedor','Acceso a ventas e inventario',1,'2026-04-30 04:16:33'),(3,'Cliente','Acceso al portal de compras',1,'2026-04-30 04:16:33'),(4,'Mecanico','Acceso a servicios asignados y comisiones',1,'2026-04-30 04:16:33'),(6,'Supervisor afahcceccj','Rol operativo',1,'2026-05-08 02:42:30'),(7,'Rol afahcceddi','Desc',1,'2026-05-08 02:43:38');
+INSERT INTO `roles` VALUES (1,'Administrador','Acceso total a la operacion del negocio',1,'2026-04-30 04:16:33'),(2,'Vendedor','Ventas, clientes, pagos y consulta de inventario',1,'2026-04-30 04:16:33'),(3,'Cliente','Acceso al portal de compras',1,'2026-04-30 04:16:33'),(4,'Mecanico','Acceso a servicios asignados y comisiones',1,'2026-04-30 04:16:33'),(5,'Superusuario','Acceso total al sistema, unico con gestion de modulos',1,'2026-05-25 12:00:00'),(6,'Encargado','Gestion operativa de la tienda sin administracion de usuarios ni del sistema',1,'2026-05-25 12:00:00');
 /*!40000 ALTER TABLE `roles` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!50003 SET @saved_cs_client      = @@character_set_client */ ;
@@ -90,7 +90,7 @@ UNLOCK TABLES;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_AUTO_VALUE_ON_ZERO' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_bitacora_roles_insert` AFTER INSERT ON `roles` FOR EACH ROW BEGIN
+/*!50003 CREATE*/ /*!50003 TRIGGER `trg_bitacora_roles_insert` AFTER INSERT ON `roles` FOR EACH ROW BEGIN
         INSERT INTO bitacora (usuario_id, accion, modulo, descripcion, ip)
         VALUES (COALESCE(@current_usuario_id, 1), 'CREAR', 'ROLES', CONCAT('Rol creado: ', NEW.nombre), COALESCE(@current_ip, '127.0.0.1'));
     END */;;
@@ -108,7 +108,7 @@ DELIMITER ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_AUTO_VALUE_ON_ZERO' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_bitacora_roles_update` AFTER UPDATE ON `roles` FOR EACH ROW BEGIN
+/*!50003 CREATE*/ /*!50003 TRIGGER `trg_bitacora_roles_update` AFTER UPDATE ON `roles` FOR EACH ROW BEGIN
         IF OLD.estado = 1 AND NEW.estado = 0 THEN
             INSERT INTO bitacora (usuario_id, accion, modulo, descripcion, ip)
             VALUES (COALESCE(@current_usuario_id, 1), 'ELIMINAR', 'ROLES', CONCAT('Rol desactivado: ', NEW.nombre), COALESCE(@current_ip, '127.0.0.1'));
@@ -209,7 +209,7 @@ UNLOCK TABLES;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_AUTO_VALUE_ON_ZERO' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_bitacora_usuario_insert` AFTER INSERT ON `usuarios` FOR EACH ROW BEGIN
+/*!50003 CREATE*/ /*!50003 TRIGGER `trg_bitacora_usuario_insert` AFTER INSERT ON `usuarios` FOR EACH ROW BEGIN
         INSERT INTO bitacora (usuario_id, accion, modulo, descripcion, ip)
         VALUES (COALESCE(@current_usuario_id, 1), 'CREAR', 'USUARIOS', CONCAT('Usuario creado: ', NEW.nombre, ' ', NEW.apellido), COALESCE(@current_ip, '127.0.0.1'));
     END */;;
@@ -227,7 +227,7 @@ DELIMITER ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
 /*!50003 SET sql_mode              = 'NO_AUTO_VALUE_ON_ZERO' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_bitacora_usuario_update` AFTER UPDATE ON `usuarios` FOR EACH ROW BEGIN
+/*!50003 CREATE*/ /*!50003 TRIGGER `trg_bitacora_usuario_update` AFTER UPDATE ON `usuarios` FOR EACH ROW BEGIN
         IF OLD.estado = 1 AND NEW.estado = 0 THEN
             INSERT INTO bitacora (usuario_id, accion, modulo, descripcion, ip)
             VALUES (COALESCE(@current_usuario_id, 1), 'ELIMINAR', 'USUARIOS', CONCAT('Usuario eliminado ID: ', NEW.id), COALESCE(@current_ip, '127.0.0.1'));
@@ -324,7 +324,6 @@ ALTER TABLE `bitacora`
 INSERT INTO `permisos` (`rol_id`,`modulo`,`crear`,`leer`,`actualizar`,`eliminar`) VALUES
 (1,'orden_compra',1,1,1,1),
 (1,'servicio_mecanico',1,1,1,1),
-(1,'modulos',1,1,1,1),
 (1,'reportes_estadisticos',0,1,0,0),
 (1,'dashboard',0,1,0,0),
 (1,'perfil',0,1,0,0),

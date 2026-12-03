@@ -20,7 +20,7 @@ $(document).ready(function () {
 });
 
 const TURNSTILE_SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-const loginCaptcha = { enabled: false, widgetId: null, token: '' };
+const loginCaptcha = { enabled: false, widgetId: null, token: '', unavailable: false };
 
 function loadTurnstileScript() {
     return new Promise((resolve, reject) => {
@@ -53,14 +53,15 @@ async function setupLoginCaptcha() {
         const turnstile = await loadTurnstileScript();
         loginCaptcha.widgetId = turnstile.render('#loginCaptcha', {
             sitekey: cfg.site_key,
+            action: 'login',
             language: 'es',
             theme: 'light',
-            callback: token => { loginCaptcha.token = token; showLoginCaptchaError(''); },
+            callback: token => { loginCaptcha.token = token; loginCaptcha.unavailable = false; showLoginCaptchaError(''); },
             'expired-callback': () => { loginCaptcha.token = ''; },
-            'error-callback': () => { loginCaptcha.token = ''; showLoginCaptchaError('No se pudo completar la verificación. Recargue la página.'); }
+            'error-callback': () => { loginCaptcha.token = ''; loginCaptcha.unavailable = true; showLoginCaptchaError(''); return true; }
         });
     } catch (e) {
-        if (loginCaptcha.enabled) showLoginCaptchaError('No se pudo cargar la verificación de seguridad. Revise su conexión a Internet.');
+        if (loginCaptcha.enabled) loginCaptcha.unavailable = true;
     }
 }
 
@@ -80,7 +81,7 @@ function setupLogin() {
     document.getElementById('loginForm')?.addEventListener('submit', async function (e) {
         e.preventDefault();
         if (!Validator.validate('loginForm')) return;
-        if (loginCaptcha.enabled && !loginCaptcha.token) {
+        if (loginCaptcha.enabled && !loginCaptcha.token && !loginCaptcha.unavailable) {
             showLoginCaptchaError('Complete la verificación de seguridad.');
             showToast('Complete la verificación de seguridad (captcha).', 'warning');
             return;
@@ -91,11 +92,14 @@ function setupLogin() {
             password: document.getElementById('loginPassword').value,
             next: nextTarget
         };
-        if (loginCaptcha.enabled) data.cf_turnstile_response = loginCaptcha.token;
+        if (loginCaptcha.enabled && loginCaptcha.token) data.cf_turnstile_response = loginCaptcha.token;
         try {
             const res = await apiCall('/auth/do_login', 'POST', data);
             if (res.status === 'error') {
                 if (res.errors) Validator.showServerErrors('loginForm', res.errors);
+                if (res.captcha === 'required' && loginCaptcha.unavailable) {
+                    showLoginCaptchaError('No se pudo cargar la verificación de seguridad. Revise su conexión a Internet y recargue la página.');
+                }
                 showToast(res.message, 'error');
                 resetLoginCaptcha();
                 return;

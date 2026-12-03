@@ -58,6 +58,13 @@ def admin_web(web):
 
 
 @pytest.fixture
+def superusuario_web(web):
+    web.login(TEST_USERS["superusuario"]["email"], TEST_PASSWORD)
+    web.esperar_url("/admin/dashboard")
+    return web
+
+
+@pytest.fixture
 def cliente_web(web, live_server):
     sufijo = uuid.uuid4().hex[:8]
     numero = str(uuid.uuid4().int)[:8]

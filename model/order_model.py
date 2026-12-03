@@ -1,3 +1,4 @@
+from decimal import Decimal
 import json
 import logging
 from model.connection import Connection
@@ -285,31 +286,21 @@ class OrderModel(Connection):
 
             current_rate = self._get_current_rate('bcv')
             tasa_cambio_id = current_rate['id'] if current_rate else None
-            tasa_factor = 1.0
-            if moneda == 'bs':
-                bcv_rate = 0.0
-                try:
-                    from model.bcv_rate_model import get_bcv_rates
-                    from model.binance_rate_model import get_usdt_rate_ves
-                    bcv_rate = float(get_bcv_rates().get('usd', 0))
-                    usdt_rate = float(get_usdt_rate_ves())
-                    if bcv_rate > 0 and usdt_rate > 0:
-                        factor_dolar = usdt_rate / bcv_rate
-                    else:
-                        factor_dolar = 1.3200
-                except Exception:
-                    bcv_rate = 0.0
-                    factor_dolar = 1.3200
-                if bcv_rate <= 0 and current_rate:
-                    bcv_rate = float(current_rate.get('monto') or 0)
-                tasa_factor = factor_dolar * bcv_rate if bcv_rate > 0 else factor_dolar
+            from model.pricing_service import current_pricing
+            pricing = current_pricing()
+
+            def charged_price(item):
+                base = pricing.store_price(item['precio'])
+                if moneda == 'bs':
+                    bolivares = pricing.bolivares(base)
+                    if bolivares is None:
+                        raise ValueError("No hay tasa BCV disponible para cobrar en bolivares.")
+                    return float(bolivares)
+                return float(base.quantize(Decimal('0.01')))
 
             total = 0
             for item in cart_items:
-                item_price = float(item['precio'])
-                if moneda == 'bs':
-                    item_price = round(item_price * tasa_factor, 2)
-                total += item_price * item['cantidad']
+                total += charged_price(item) * item['cantidad']
 
             cursor.execute(
                 "INSERT INTO ordenes_venta (cliente_cedula, sucursal_id, fecha_orden_venta, total_orden_venta, metodo_pago_id, tasa_cambio_id, tipo_pago) "
@@ -322,9 +313,7 @@ class OrderModel(Connection):
                     "VALUES (%s, %s, %s, 'activo')",
                     (order_id, fecha_inicio_credito, fecha_vencimiento))
             for item in cart_items:
-                item_price = float(item['precio'])
-                if moneda == 'bs':
-                    item_price = round(item_price * tasa_factor, 2)
+                item_price = charged_price(item)
                 if item['tipo'] == 'producto':
                     cursor.execute(
                         "INSERT INTO detalle_orden_venta_productos (orden_id, producto_codigo, cantidad_detalle_orden_venta_producto, precio_unitario_producto) VALUES (%s, %s, %s, %s)",
