@@ -1,0 +1,283 @@
+name: Pruebas Transalca
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "componente_ia/**"
+  pull_request:
+    paths-ignore:
+      - "componente_ia/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pruebas-transalca-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.13"
+  PYTHONDONTWRITEBYTECODE: "1"
+  TRANSALCA_TURNSTILE: "0"
+  TEST_DB_HOST: "127.0.0.1"
+  TEST_DB_PORT: "3306"
+  TEST_DB_USER: "root"
+  TEST_DB_PASSWORD: ""
+  REPORTES: test/pipeline/reportes
+
+jobs:
+  instalacion:
+    name: 01 Instalación y compilación
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt -r requirements-dev.txt
+          python -m pip check
+      - name: Compilar el código de la aplicación
+        run: python -m compileall -q app.py routes.py wsgi.py config controller model
+
+  unitarias:
+    name: 02 Pruebas unitarias y funcionales
+    needs: instalacion
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+      - name: Dependencias del sistema
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libgl1 libglib2.0-0
+      - run: python -m pip install -r requirements.txt -r requirements-dev.txt
+      - name: pytest -m unit
+        run: |
+          mkdir -p "$REPORTES"
+          python -m pytest -m unit -p no:cacheprovider --junitxml="$REPORTES/02_unitarias.xml" -o junit_suite_name=unitarias
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: reporte-unitarias
+          path: ${{ env.REPORTES }}/02_unitarias.xml
+          if-no-files-found: error
+
+  integracion:
+    name: 03 Pruebas de integración (MariaDB)
+    needs: unitarias
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      mariadb:
+        image: mariadb:10.4
+        env:
+          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: "yes"
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+      - name: Dependencias del sistema
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libgl1 libglib2.0-0
+      - run: python -m pip install -r requirements.txt -r requirements-dev.txt
+      - name: pytest -m integration
+        run: |
+          mkdir -p "$REPORTES"
+          python -m pytest -m integration -p no:cacheprovider --junitxml="$REPORTES/03_integracion.xml" -o junit_suite_name=integracion
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: reporte-integracion
+          path: ${{ env.REPORTES }}/03_integracion.xml
+          if-no-files-found: error
+
+  backend:
+    name: 04 Pruebas de backend / API y Postman
+    needs: integracion
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      mariadb:
+        image: mariadb:10.4
+        env:
+          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: "yes"
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: Dependencias del sistema
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libgl1 libglib2.0-0
+      - run: |
+          python -m pip install -r requirements.txt -r requirements-dev.txt
+          npm install -g newman
+          newman --version
+      - name: pytest -m backend
+        run: |
+          mkdir -p "$REPORTES"
+          python -m pytest -m backend -p no:cacheprovider --junitxml="$REPORTES/04_backend.xml" -o junit_suite_name=backend
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: reporte-backend
+          path: ${{ env.REPORTES }}/04_backend.xml
+          if-no-files-found: error
+
+  humo:
+    name: 05 Pruebas de humo (Playwright)
+    needs: backend
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      mariadb:
+        image: mariadb:10.4
+        env:
+          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: "yes"
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+      - name: Dependencias del sistema
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libgl1 libglib2.0-0
+      - run: |
+          python -m pip install -r requirements.txt -r requirements-dev.txt
+          python -m playwright install --with-deps chromium
+      - name: pytest -m smoke
+        run: |
+          mkdir -p "$REPORTES"
+          python -m pytest -m smoke -p no:cacheprovider --junitxml="$REPORTES/05_humo.xml" -o junit_suite_name=humo
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: reporte-humo
+          path: ${{ env.REPORTES }}/05_humo.xml
+          if-no-files-found: error
+
+  interfaz:
+    name: 06 Pruebas de interfaz (Selenium)
+    needs: humo
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      mariadb:
+        image: mariadb:10.4
+        env:
+          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: "yes"
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+      - name: Dependencias del sistema
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libgl1 libglib2.0-0
+      - run: python -m pip install -r requirements.txt -r requirements-dev.txt
+      - name: Seleccionar ChromeDriver del runner
+        run: |
+          google-chrome --version
+          "$CHROMEWEBDRIVER/chromedriver" --version
+          echo "SE_CHROMEDRIVER=$CHROMEWEBDRIVER/chromedriver" >> "$GITHUB_ENV"
+      - name: pytest -m interfaz
+        env:
+          SELENIUM_HEADLESS: "1"
+        run: |
+          mkdir -p "$REPORTES"
+          python -m pytest -m interfaz -p no:cacheprovider --junitxml="$REPORTES/06_interfaz.xml" -o junit_suite_name=interfaz
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: reporte-interfaz
+          path: ${{ env.REPORTES }}/06_interfaz.xml
+          if-no-files-found: error
+
+  resumen:
+    name: 07 Resumen de la ejecución
+    needs: [instalacion, unitarias, integracion, backend, humo, interfaz]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          path: ${{ env.REPORTES }}
+          pattern: reporte-*
+          merge-multiple: true
+      - name: Publicar resumen
+        env:
+          ETAPAS_COMPLETAS: ${{ !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && !contains(needs.*.result, 'skipped') }}
+        run: |
+          if [[ "$ETAPAS_COMPLETAS" == "true" ]]; then
+            python test/pipeline/resumen_junit.py "$REPORTES" >> "$GITHUB_STEP_SUMMARY"
+          else
+            printf '## Resultado del pipeline: INCOMPLETO\n\n' >> "$GITHUB_STEP_SUMMARY"
+            python test/pipeline/resumen_junit.py "$REPORTES" | sed '1,2d' >> "$GITHUB_STEP_SUMMARY"
+          fi

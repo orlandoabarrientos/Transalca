@@ -69,4 +69,5 @@ htmlcov/
 .tmp*/
 .tmp_pytest*/
 
-.github/workflows/
+/.github/workflows/*
+!/.github/workflows/pruebas-transalca.yml
